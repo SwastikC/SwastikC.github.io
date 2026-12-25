@@ -272,11 +272,28 @@ figcaption a { color: inherit }
 }
 
 @media print {
-  :root { --side: 0 }
-  .bar, .star, .spectrum, .rule, .rule-note, .chart, .invert { display: none !important }
-  .hero { min-height: 0; padding: 0 }
-  .say { width: auto }
+  :root { --side: 0px }
+  html, body { overflow: visible }
+  body { font-size: 10pt; line-height: 1.4 }
+  .bar, .star, .spectrum, .rule, .rule-note, .chart, .about-drawing, .needs-js, .invert { display: none !important }
+  .hero { min-height: 0; padding: 0; overflow: visible }
+  .name svg { width: 62mm }
   .name path { animation: none !important }
-  body { font-size: 10.5pt }
-  .result, .refs li, .people li, tr { break-inside: avoid }
+  .say { width: auto; max-width: none; margin-top: 12pt; padding: 0 }
+  .lead { font-size: 13pt }
+  .under { display: block; padding: 0 }
+  h2 { font-size: 22pt; break-after: avoid }
+  h3 { font-size: 11pt; break-after: avoid }
+  main > section, main > .rule-note + section { margin-top: 24pt }
+  figcaption, .lately li, .log, .colophon { font-size: 9pt }
+  .result, .refs li, .people li, .dated li, .log tr, figure { break-inside: avoid }
+  .result { grid-template-columns: 5fr 6fr; gap: 8pt 20pt }
+  .result + .result { margin-top: 22pt }
+  .result h3 { font-size: 13pt }
+  .plates { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .plate:first-child { grid-column: auto; border-bottom: 0 }
+  .plate:nth-child(2) { border-left: 1px solid var(--ink) }
+  .stack { gap: 12pt }
+  .people, .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10pt 22pt }
+  .colophon { margin-top: 24pt; padding: 8pt 0 0 }
 }
