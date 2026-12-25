@@ -5,7 +5,7 @@ Live at **https://swastikc.github.io**
 ## What's on the site
 
 - 📰 **Editorial design**: warm paper background, Playfair Display + Manrope, photo-led hero, label/content column layout; dark mode via the toggle
-- 📊 **CV-matched content** (Oct 2026): 14 refereed papers (8 first-author), 7 submitted or in prep; telescope programs (VLT/SPHERE, ALMA, JWST, HCT, VLT/ERIS) in the hero
+- 📊 **CV-matched content** (Dec 2026): 15 refereed papers (8 first-author), 3 submitted, 4 in prep; telescope programs (VLT/SPHERE, ALMA, JWST, HCT, VLT/ERIS) in the hero
 - 🔬 **Research Highlights** with the published figures from six papers (WISPIT 2 Hα spectrum, LkCa 15 SPHERE images, …), each with ADS/arXiv links and BibTeX
 - 🔭 Observations, talks & visits, funding, news, mentorship, live GitHub repos, contact form and Cal.com booking
 - 🔎 **SEO**: ProfilePage + Person + ScholarlyArticle structured data, image sitemap, favicons, `llms.txt`, Lighthouse 99/100/100/100

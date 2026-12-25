@@ -21,7 +21,7 @@
   <text x="76" y="330" class="name ital" font-size="128" fill="#1f3fd1">Chowbay<tspan fill="#17150f" font-style="normal">.</tspan></text>
 
   <rect x="80" y="372" width="48" height="2" fill="#17150f"/>
-  <text x="146" y="379" class="cap" font-size="14" fill="#17150f">ASTROPHYSICIST · EXOPLANETS · PLANET‑FORMING DISKS</text>
+  <text x="146" y="379" class="cap" font-size="14" fill="#17150f">ASTROPHYSICIST · GIANT PLANETS &amp; BROWN DWARFS</text>
 
   <text x="80" y="440" class="tag" font-size="28" fill="#17150f">Every atom in you was once inside a <tspan class="ital" fill="#1f3fd1">star</tspan>.</text>
   <text x="80" y="478" class="tag" font-size="28" fill="#17150f">I study the stars that make new worlds.</text>
@@ -32,5 +32,5 @@
 
   <rect x="80" y="560" width="1040" height="1" fill="#17150f" opacity="0.3"/>
   <text x="80" y="596" class="cap" font-size="14" fill="#1f3fd1">SWASTIKC.GITHUB.IO</text>
-  <text x="1120" y="596" text-anchor="end" class="cap" font-size="14" fill="#55514a">14 PUBLICATIONS · ALMA PI · JWST CO-I</text>
+  <text x="1120" y="596" text-anchor="end" class="cap" font-size="14" fill="#55514a">15 PUBLICATIONS · 7 PI PROGRAMS · JWST CO-I</text>
 </svg>
