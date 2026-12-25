@@ -118,7 +118,7 @@ main > section.hero { margin-top: 0 }
 .wide .words p + div > p:first-child { margin-top: 0 }
 .wide .words > p, .wide .words > div { max-width: 36rem }
 .wide figure { grid-column: 1 / -1 }
-.stack { display: grid; gap: 2.4rem }
+.wide .half { grid-column: auto; margin-top: .6rem }
 figcaption { font-size: 1.0625rem; line-height: 1.45; color: var(--dim); max-width: 38rem; text-wrap: pretty }
 figcaption a { color: inherit }
 .under figcaption { color: var(--ink) }
@@ -147,6 +147,7 @@ figcaption a { color: inherit }
 .plot .planet { stroke-width: 7; stroke-linecap: butt }
 .plot .dots { stroke-width: 1.3; stroke-dasharray: 0 5 }
 .plot .hide { fill: var(--paper); stroke: none }
+.plot .hide-line { stroke: var(--paper); stroke-width: 3 }
 .plot .dot { fill: var(--ink); stroke: var(--paper); stroke-width: 1.4 }
 .plot .ring { fill: var(--paper); stroke-width: 1.4 }
 .plot path.red { stroke: var(--red) }
@@ -266,6 +267,7 @@ figcaption a { color: inherit }
   .log small::before { content: ", "; margin-left: -.26em }
 }
 @media (max-width: 560px) {
+  .refs .jr { white-space: normal }
   .people { grid-template-columns: minmax(0, 1fr) }
   .code dl { grid-template-columns: minmax(0, 1fr); gap: 0 }
   .code dd { margin-bottom: .8rem }
@@ -293,7 +295,7 @@ figcaption a { color: inherit }
   .plates { grid-template-columns: repeat(3, minmax(0, 1fr)) }
   .plate:first-child { grid-column: auto; border-bottom: 0 }
   .plate:nth-child(2) { border-left: 1px solid var(--ink) }
-  .stack { gap: 12pt }
+  .wide .half { margin: 0 }
   .people, .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10pt 22pt }
   .colophon { margin-top: 24pt; padding: 8pt 0 0 }
 }

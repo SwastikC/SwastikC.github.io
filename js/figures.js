@@ -20,7 +20,7 @@ const range = (a, b, s) => { const o = []; for (let v = a; v <= b + 1e-9; v += s
 
 // H-alpha profiles of seven stars, stacked, each hiding what is behind it
 export function ridge(d, W) {
-  const stars = Object.keys(d.halpha), wide = W >= 470, L = wide ? 128 : 0, R = wide ? 56 : 0;
+  const stars = Object.keys(d.halpha), wide = W >= 470, L = wide ? 158 : 0, R = wide ? 58 : 0;
   const unit = wide ? 15 : 12.5, gap = wide ? 41 : 38, top = (12.4 - 1) * unit + 10, H = top + gap * (stars.length - 1) + 58;
   const x = v => L + (v + 400) / 800 * (W - L - R);
   let o = '';
@@ -39,7 +39,35 @@ export function ridge(d, W) {
   return svg(W, H, o, 'ridge');
 }
 
-// WISPIT 2 itself: the observed spectrum over a model of a bare star
+// The whole optical spectrum of WISPIT 2, cut into as many rows as the width asks for
+export function spectrum(d, W, coarse) {
+  const rows = W >= 900 ? [[451.5, 870.5]] : W >= 560 ? [[451.5, 672], [650, 870.5]] : [[451.5, 600], [590, 738.5], [722, 870.5]];
+  const u = W >= 900 ? 290 : 190, top = 44, h = top + .72 * u, H = rows.length * (h + 52) - (rows.length - 1) * 14, small = W < 900;
+  const marks = [['magnesium', [517.3]], ['sodium', [589.3]], ['hydrogen', [656.28], 'red'], ['calcium', [849.8, 854.2, 866.2]]];
+  const seen = new Set();
+  let o = '';
+  rows.forEach(([a, b], r) => {
+    const y0 = r * (h + 38), x = l => (l - a) / (b - a) * W, y = f1 => y0 + top + (1.035 - f1) * u;
+    let last = null; const P = d.wispit2.full.filter(p => p[0] >= a && p[0] <= b).filter((p, i, q) => { const keep = !last || i === q.length - 1 || Math.abs(p[1] - last[1]) * u > (coarse ? 1.6 : .4) || x(p[0]) - x(last[0]) > (coarse ? 5 : 1.5); if (keep) last = p; return keep; });
+    const path = q => 'M' + q.map(([l, v]) => `${f(x(l))} ${f(y(v))}`).join('L');
+    o += `<path class="ln" d="${path(P)}"/>`;
+    const red = P.filter(([l]) => l > 654.4 && l < 658.4); if (red.length > 2) o += `<path class="ln hide-line" d="${path(red)}"/><path class="ln red" d="${path(red)}"/>`;
+    for (const [n, ls, c] of marks) {
+      const m = ls.reduce((s, v) => s + v, 0) / ls.length; if (seen.has(n) || ls[0] < a + 3 || ls[ls.length - 1] > b - 2) continue; seen.add(n);
+      const X = x(m), end = X > W - 45 ? 'end' : X < 45 ? 'start' : 'middle';
+      o += `<path class="ln thin${c ? ' red' : ''}" d="${ls.map(l => `M${f(x(l))} ${f(y0 + 21)}V${f(y(1.05))}`).join('')}"/>` + text(end === 'middle' ? X : end === 'end' ? Math.min(W, X + 32) : Math.max(0, X - 32), y0 + 15, n, c ? 'redt' : '', end);
+    }
+    if (670.8 > a + 8 && 670.8 < b && !seen.has('li')) { seen.add('li'); o += `<path class="ln thin" d="M${f(x(670.8))} ${f(y(.895))}V${f(y(.84))}"/>` + text(Math.min(x(670.8), W), y(.84) + 16, 'lithium', '', x(670.8) > W - 30 ? 'end' : 'middle'); }
+    if (760 > a + 3 && 775 < b && !seen.has('o2')) { seen.add('o2'); o += text(x(772), y(.52), 'oxygen, in the air', '') + text(x(772), y(.52) + 18, 'above the telescope', ''); }
+    if (687 > a + 12 && 687 < b - 5 && !seen.has('o2b')) { seen.add('o2b'); o += text(x(688), y(.72) + 16, 'oxygen', '', 'middle'); }
+    const yb = y0 + h + 8, step10 = range(Math.ceil(a / 10) * 10, b, 10), lab = step10.filter(l => l % (small ? 20 : 50) === 0);
+    o += `<path class="ax" d="M0 ${f(yb)}H${f(W)}${step10.map(l => `M${f(x(l))} ${f(yb)}v-${lab.includes(l) ? 8 : 4}`).join('')}"/>` + lab.filter(l => x(l) > 12 && x(l) < W - 12).map(l => text(x(l), yb + 18, l, '', 'middle')).join('');
+  });
+  o += text(W / 2, H - 1, 'wavelength (nm)', '', 'middle');
+  return svg(W, H, o, 'spectrum');
+}
+
+// WISPIT 2 up close: the observed spectrum over a model of a bare star
 export function line(d, W) {
   const wide = W >= 470, H = Math.min(350, W * .78) + 46, L = wide ? 52 : 44, R = 1, T = 1, B = H - 46, { observed, model } = d.wispit2;
   const x = v => L + (v - 651) / 11 * (W - L - R), y = v => B - (v - .884) / .136 * (B - T), xt = range(652, 660, 2), yt = [.9, .92, .94, .96, .98, 1];
@@ -87,7 +115,7 @@ export function step(d, W) {
 
 // Median ages of giant-planet hosts and small-planet hosts, one line per stellar model
 export function ages(d, W) {
-  const wide = W >= 470, L = wide ? 212 : 1, R = 1, g = wide ? 32 : 46, T = 30, B = T + g * d.ages.length + (wide ? 2 : 8), H = B + 44;
+  const wide = W >= 560, L = wide ? 244 : 1, R = 1, g = wide ? 32 : 46, T = 30, B = T + g * d.ages.length + (wide ? 2 : 8), H = B + 44;
   const x = v => L + (v - 2) / 4 * (W - L - R), xs = range(2, 6, 1);
   let o = box(L, T, W - R, B, xs.slice(1, -1).map(x), [], range(2.25, 5.75, .25).map(x));
   d.ages.forEach(([n, a, b], i) => {
@@ -126,4 +154,4 @@ export function hosts(d, W) {
   return svg(W, H, o, 'hosts');
 }
 
-export default { ridge, line, ruler, step, ages, hosts };
+export default { spectrum, ridge, line, ruler, step, ages, hosts };
