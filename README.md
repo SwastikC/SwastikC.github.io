@@ -1,74 +1,44 @@
-# swastikc.github.io — editorial edition (Oct 2026)
+# swastikc.github.io
 
-Live at **https://swastikc.github.io**
+My website, live at https://swastikc.github.io. It is one page of plain HTML, CSS and a little JavaScript. There is nothing to install or build: edit `index.html`, commit to `main`, and GitHub Pages publishes it within a few minutes.
 
-## What's on the site
+## What is where
 
-- 📰 **Editorial design**: warm paper background, Playfair Display + Manrope, photo-led hero, label/content column layout; dark mode via the toggle
-- 📊 **CV-matched content** (Dec 2026): 15 refereed papers (8 first-author), 3 submitted, 4 in prep; telescope programs (VLT/SPHERE, ALMA, JWST, HCT, VLT/ERIS) in the hero
-- 🔬 **Research Highlights** with the published figures from six papers (WISPIT 2 Hα spectrum, LkCa 15 SPHERE images, …), each with ADS/arXiv links and BibTeX
-- 🔭 Observations, talks & visits, funding, news, mentorship, live GitHub repos, contact form and Cal.com booking
-- 🔎 **SEO**: ProfilePage + Person + ScholarlyArticle structured data, image sitemap, favicons, `llms.txt`, Lighthouse 99/100/100/100
+| File | What it is |
+|---|---|
+| `index.html` | The page: text, papers, talks, observing table |
+| `css/style.css`, `js/script.js` | Styling and behaviour |
+| `js/figures.js` | Draws the charts |
+| `data/figures.json` | The numbers behind the charts |
+| `images/lkca15-strokes.svg` | The disk at the top: polarisation of LkCa 15, one stroke per 1.6 pixels |
+| `images/research/` | The LkCa 15 images |
+| `images/sky.svg` | The star chart, without the red circles |
+| `fonts/` | The fonts, with their licences |
+| `cv.pdf` | The CV. `CV_Swastik.pdf` is the same file, kept for old links |
+| `404.html` | Shown for wrong addresses |
+| `about.html`, `contact.html`, `projects.html`, `research.html`, `website/` | Send old links to the right place |
+| `llms.txt`, `robots.txt`, `sitemap.xml`, `site.webmanifest` | For search engines and browsers |
 
-## ⚠️ One setup step still pending
+## Common changes
 
-The contact form falls back to mailto by default. To use Formspree (5 min, free):
+**News.** Copy a line in the list under "Lately" in `index.html`.
 
-1. Go to https://formspree.io, sign up, create a new form
-2. Copy the URL (`https://formspree.io/f/abcd1234`)
-3. In `index.html`, find `data-endpoint="https://formspree.io/f/YOUR_FORMSPREE_ID"` and replace with your URL
-4. Commit
+**A paper.** Copy an entry in the `refs` list. Give it an `id` if something else on the page links to it. Update the count at the top of the section.
 
-## File map
+**A talk.** Copy a line in one of the two lists under "Talks".
 
-```
-index.html            · single-page site
-cv.pdf                · downloadable CV (latest version); CV_Swastik.pdf is a copy for old links
-sitemap.xml           · sitemap, including the research figures for Google Images
-robots.txt            · crawler config
-llms.txt              · plain-text summary for AI search assistants
-404.html              · "Lost in space" not-found page
-favicon.ico/.svg, apple-touch-icon.png, site.webmanifest · icons
-about.html, research.html, projects.html, contact.html, website/
-                      · redirects preserving old URLs
+**An observing programme.** Copy a row of the table. A target written as `<span data-ra="69.82" data-dec="22.35">LkCa 15</span>` (J2000 degrees) gets its red circle on the star chart by itself.
 
-css/style.css         · all styles
-js/script.js          · theme, progress bar, nav, reveals, BibTeX, GitHub repos, contact form, booking
-images/
-  swastik.jpg         · portrait
-  research/*.webp     · figures used in Research Highlights
-  og-image.png        · share image (1200×630); og-image.svg is its source
-  favicon-*.png       · icon sizes for the web manifest
-```
+**A number in a chart.** Change it in `data/figures.json`, then run `node tools/figures.mjs`, which redraws the charts in `index.html`.
 
-**After editing `css/style.css` or `js/script.js`, bump the `?v=` value** on their links in `index.html` so returning visitors get the new files.
+**The CV.** Replace both `cv.pdf` and `CV_Swastik.pdf`.
 
-## How to update common things
+After changing `css/style.css` or anything in `js/`, change the `?v=` date where `index.html` loads them, so that returning visitors get the new version.
 
-### Add a news item
-In `index.html`, find `<ol class="news">` and add at top:
-```html
-<li class="news-item">
-  <time class="news-item__date" datetime="2026-09">Sep 2026</time>
-  <div class="news-item__body">
-    <h3>Headline</h3>
-    <p>One or two sentences.</p>
-  </div>
-</li>
-```
-
-### Add a paper
-In `index.html`, find `<h3 class="subhead">First-author</h3>` (or "Co-author" / "In preparation") and copy any `<li class="pub">` block.
-
-### Add a talk or invited visit
-In `index.html`, find the appropriate `<ol class="talks">` and copy an existing `<li class="talk">` block.
-
-### Add a research highlight
-Copy an `<article class="highlight">` block in the `#highlights` section, put the figure in `images/research/` (WebP), and add it to `sitemap.xml`.
-
-## Local preview
+## Looking at it before publishing
 
 ```bash
 python3 -m http.server 8000
-# open http://localhost:8000
 ```
+
+Then open http://localhost:8000.

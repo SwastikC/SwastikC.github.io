@@ -1,307 +1,93 @@
-/* =============================================================
-   Swastik Chowbay — Personal site
-   Theme · Reading progress · Nav · Reveals · Citations · GitHub · Contact · Booking
-   ============================================================= */
+// swastikc.github.io. The page reads fine without this file; it adds the sky chart, read-outs and the Invert button.
+import figures from './figures.js';
 
-(() => {
-  'use strict';
+const root = document.documentElement;
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const NS = 'http://www.w3.org/2000/svg';
+root.classList.add('js');
 
-  /* ---------- 1. THEME TOGGLE ---------- */
+/* Invert: astronomers flip their images to see faint things */
+const button = $('.invert');
+const show = on => { root.classList.toggle('inverted', on); button.setAttribute('aria-pressed', on); $('meta[name="theme-color"]').content = on ? '#060708' : '#ffffff'; };
+show(root.classList.contains('inverted'));
+button.addEventListener('click', () => { const on = !root.classList.contains('inverted'); show(on); try { localStorage.setItem('view', on ? 'inverted' : 'normal'); } catch { /* private window */ } });
 
-  const root = document.documentElement;
-  const themeBtn = document.getElementById('theme-toggle');
+/* Mark the section being read in the bar */
+const links = new Map($$('.bar nav a[href^="#"]:not(.home)').map(a => [a.hash.slice(1), a]));
+const spy = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) links.forEach((a, id) => a.classList.toggle('here', id === e.target.id)); }, { rootMargin: '-20% 0px -75% 0px' });
+$$('main > section').forEach(s => spy.observe(s));
 
-  const saved = localStorage.getItem('theme');
-  // Paper (light) is the default look; dark is opt-in
-  if (saved !== 'dark') root.classList.add('theme-light');
-
-  if (themeBtn) {
-    themeBtn.addEventListener('click', () => {
-      const isLight = root.classList.toggle('theme-light');
-      localStorage.setItem('theme', isLight ? 'light' : 'dark');
-      themeBtn.setAttribute('aria-pressed', isLight);
-    });
-  }
-
-  /* ---------- 3. READING PROGRESS BAR ---------- */
-
-  const progress = document.getElementById('progress-bar');
-  if (progress) {
-    window.addEventListener('scroll', () => {
-      const docH = document.documentElement.scrollHeight - window.innerHeight;
-      const pct = Math.min(100, Math.max(0, (window.scrollY / docH) * 100));
-      progress.style.transform = `scaleX(${pct / 100})`;
-    }, { passive: true });
-  }
-
-  /* ---------- 4. NAV: scroll state, mobile toggle, scroll spy ---------- */
-
-  const nav = document.getElementById('nav');
-  const navLinks = document.querySelectorAll('[data-link]');
-  const navToggle = document.querySelector('.nav__toggle');
-  const navMenu = document.querySelector('.nav__links');
-
-  window.addEventListener('scroll', () => {
-    if (!nav) return;
-    nav.classList.toggle('is-scrolled', window.scrollY > 24);
-  }, { passive: true });
-
-  if (navToggle && navMenu) {
-    navToggle.addEventListener('click', () => {
-      const open = navMenu.classList.toggle('is-open');
-      navToggle.setAttribute('aria-expanded', open);
-    });
-    navMenu.addEventListener('click', (e) => {
-      if (e.target.tagName === 'A') {
-        navMenu.classList.remove('is-open');
-        navToggle.setAttribute('aria-expanded', 'false');
-      }
-    });
-  }
-
-  const sectionIds = ['about', 'research', 'highlights', 'publications', 'observations', 'talks', 'funding', 'news', 'mentorship', 'code', 'contact'];
-  const sections = sectionIds.map(id => document.getElementById(id)).filter(Boolean);
-
-  if ('IntersectionObserver' in window) {
-    const spy = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          const id = entry.target.id;
-          navLinks.forEach(a => {
-            a.classList.toggle('is-active', a.getAttribute('href') === '#' + id);
-          });
-        }
-      });
-    }, { rootMargin: '-40% 0px -55% 0px' });
-    sections.forEach(s => spy.observe(s));
-  }
-
-  /* ---------- 5. SCROLL-DRIVEN REVEALS (more dramatic) ---------- */
-
-  const revealTargets = document.querySelectorAll('[data-reveal], .section__head, .about, .themes, .pubs, .talks, .news, .projects, .mentees, .service, .repos, .contact, .highlights__grid, .funding');
-  revealTargets.forEach(el => el.classList.add('reveal'));
-
-  if ('IntersectionObserver' in window) {
-    const revealer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          revealer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.12, rootMargin: '0px 0px -60px 0px' });
-    revealTargets.forEach(el => revealer.observe(el));
-  } else {
-    revealTargets.forEach(el => el.classList.add('is-visible'));
-  }
-
-  /* ---------- 6. CITATION COPY (BibTeX) ---------- */
-
-  document.querySelectorAll('[data-cite]').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const bibtex = btn.dataset.cite;
-      try {
-        await navigator.clipboard.writeText(bibtex);
-        const orig = btn.textContent;
-        btn.textContent = '✓ Copied';
-        btn.classList.add('is-copied');
-        setTimeout(() => {
-          btn.textContent = orig;
-          btn.classList.remove('is-copied');
-        }, 2000);
-      } catch (err) {
-        console.error('Copy failed:', err);
-        btn.textContent = 'Copy failed';
-      }
-    });
-  });
-
-  /* ---------- 8. GITHUB REPO FETCH ---------- */
-
-  const langColors = {
-    'Python': '#3572A5', 'Jupyter Notebook': '#DA5B0B', 'JavaScript': '#f1e05a',
-    'TypeScript': '#3178c6', 'HTML': '#e34c26', 'CSS': '#563d7c', 'Shell': '#89e051',
-    'C': '#555555', 'C++': '#f34b7d', 'Java': '#b07219', 'IDL': '#a3522f',
-    'R': '#198CE7', 'Fortran': '#4d41b1', 'TeX': '#3D6117'
+/* How far from the star is the pointer, and how long does light take to get there? */
+const star = $('.star');
+if (star) {
+  const ring = $('.read circle', star), out = $('output', star), AU = 1.923; // au per detector pixel at 157 pc
+  const move = e => {
+    const b = star.getBoundingClientRect(), k = b.width / 141, x = (e.clientX - b.left) / k - 71, y = (e.clientY - b.top) / k - 47, r = Math.hypot(x, y);
+    if (r > 74) return leave();
+    ring.setAttribute('r', r);
+    const au = r * AU, h = au * 499.005 / 3600;
+    out.textContent = `${Math.round(au)} au, ${h < 1 ? Math.round(h * 60) + ' light-minutes' : h.toFixed(1) + ' light-hours'}`;
+    const left = x > 12; out.style.top = `${(y + 47) * k - 30}px`; out.style.left = left ? 'auto' : `${(x + 71) * k + 12}px`; out.style.right = left ? `${b.width - (x + 71) * k + 12}px` : 'auto';
   };
+  const leave = () => { ring.setAttribute('r', 0); out.textContent = ''; };
+  star.addEventListener('pointermove', move); star.addEventListener('pointerdown', move); star.addEventListener('pointerleave', leave);
+}
 
-  const reposEl = document.getElementById('repos');
+/* Charts: redraw at the width they are shown at, so the lettering keeps its size */
+const plots = $$('.plot[data-plot]');
+let numbers;
+const draw = async el => {
+  const W = Math.round(el.clientWidth), s = $('svg', el);
+  if (!W || (s && Math.abs(s.dataset.w - W) < 6)) return;
+  numbers ??= fetch('data/figures.json').then(r => r.json());
+  const d = await numbers.catch(() => null);
+  if (d) { el.innerHTML = figures[el.dataset.plot](d, W); }
+};
+const sized = new ResizeObserver(es => es.forEach(e => draw(e.target)));
+const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { near.unobserve(e.target); sized.observe(e.target); } }), { rootMargin: '900px 0px' });
+plots.forEach(p => near.observe(p));
 
-  async function loadRepos() {
-    if (!reposEl) return;
-    try {
-      const res = await fetch('https://api.github.com/users/SwastikC/repos?sort=updated&per_page=100');
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      let repos = await res.json();
-      repos = repos.filter(r => !r.fork)
-        .sort((a, b) => new Date(b.pushed_at) - new Date(a.pushed_at))
-        .slice(0, 8);
+for (const p of plots.filter(p => p.dataset.plot === 'hosts')) {
+  let tip = null;
+  const off = () => { tip?.remove(); tip = null; $$('.on', p).forEach(g => g.classList.remove('on')); };
+  const on = e => {
+    const b = p.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let best = null, d0 = 26;
+    for (const g of $$('.pt', p)) { const d = Math.hypot(g.dataset.x - x, g.dataset.y - y); if (d < d0) { d0 = d; best = g; } }
+    if (!best) return off();
+    if (best.classList.contains('on')) return;
+    off(); best.classList.add('on'); tip = document.createElement('div'); tip.className = 'tip'; tip.textContent = best.dataset.tip; p.append(tip);
+    const X = +best.dataset.x, w = tip.offsetWidth; tip.style.left = `${Math.max(0, Math.min(b.width - w, X - w / 2))}px`; tip.style.top = `${best.dataset.y - 40}px`;
+  };
+  p.addEventListener('pointermove', on); p.addEventListener('pointerdown', on); p.addEventListener('pointerleave', off);
+}
 
-      if (repos.length === 0) {
-        reposEl.innerHTML = `<div class="repos__empty"><p>No public repositories yet — check back soon.</p></div>`;
-        return;
+/* The sky: every star in the observing table that carries data-ra and data-dec (degrees) gets a red circle */
+const chart = $('.chart');
+if (chart) {
+  const el = (n, a = {}) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  // Hammer projection, RA 12h in the middle, east to the left
+  const hammer = (ra, dec) => { const l = -(((ra - 180 + 540) % 360) - 180) * Math.PI / 360, p = dec * Math.PI / 180, k = Math.sqrt(1 + Math.cos(p) * Math.cos(l)); return [.5 + Math.cos(p) * Math.sin(l) / k / 2, .5 - Math.sin(p) / k / 2]; };
+  const cells = $$('.log [data-ra]').map(c => ({ c, xy: hammer(+c.dataset.ra, +c.dataset.dec), label: c.dataset.label ?? c.textContent.trim() }));
+  const plot = () => {
+    const W = chart.clientWidth, k = W / 2012, H = 1012 * k; $('svg', chart)?.remove();
+    const s = el('svg', { viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' }), boxes = [], r = W < 700 ? 5 : 7; chart.append(s);
+    const at = cells.map(t => [(6 + t.xy[0] * 2000) * k, (6 + t.xy[1] * 1000) * k]);
+    at.forEach(([x, y]) => boxes.push([x - r, y - r, x + r, y + r]));
+    cells.forEach((t, i) => {
+      const [x, y] = at[i], R = t.c.dataset.area ? t.c.dataset.area * 5.5 * k : r, g = el('g'), side = t.c.dataset.side || 'r';
+      g.append(el('circle', { cx: x, cy: y, r: R, class: t.c.dataset.area ? 'area' : '' }));
+      if (t.label) {
+        const q = el('text', { y: y + 5 }); q.textContent = t.label; g.append(q); s.append(g); const w = q.getComputedTextLength() || t.label.length * 8;
+        const hit = b => boxes.some((o, j) => j !== i && b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]) || b[0] < 0 || b[2] > W;
+        const opts = [side, side === 'r' ? 'l' : 'r'].flatMap(sd => [0, 11, -11].map(dy => [sd, dy]));
+        const fit = opts.map(([sd, dy]) => [sd === 'r' ? x + R + 6 : x - R - 6 - w, dy]).find(([lx, dy]) => !hit([lx, y - 9 + dy, lx + w, y + 9 + dy]));
+        if (fit) { q.setAttribute('x', fit[0]); q.setAttribute('y', y + 5 + fit[1]); boxes.push([fit[0], y - 9 + fit[1], fit[0] + w, y + 9 + fit[1]]); } else { q.setAttribute('x', Math.min(Math.max(0, x - w / 2), W - w)); q.setAttribute('y', y - R - 8); q.classList.add('later'); }
       }
-
-      reposEl.innerHTML = repos.map(repo => {
-        const lang = repo.language || 'Other';
-        const color = langColors[lang] || '#5fe1ff';
-        const desc = repo.description ? escapeHtml(repo.description) : '<em style="opacity:0.6">No description provided.</em>';
-        return `
-          <a class="repo" href="${escapeAttr(repo.html_url)}" target="_blank" rel="noopener">
-            <div class="repo__name">
-              <svg class="repo__icon" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z"/>
-              </svg>
-              ${escapeHtml(repo.name)}
-            </div>
-            <p class="repo__desc">${desc}</p>
-            <div class="repo__meta">
-              <span class="repo__lang">
-                <span class="repo__lang-dot" style="background:${color}"></span>
-                ${escapeHtml(lang)}
-              </span>
-              <span class="repo__stat">
-                <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.75.75 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg>
-                ${repo.stargazers_count}
-              </span>
-              <span class="repo__stat">
-                <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z"/></svg>
-                ${repo.forks_count}
-              </span>
-            </div>
-          </a>
-        `;
-      }).join('');
-    } catch (err) {
-      reposEl.innerHTML = `
-        <div class="repos__error">
-          <p>Couldn't load live repos right now.</p>
-          <p><a href="https://github.com/SwastikC" target="_blank" rel="noopener">Browse them on GitHub →</a></p>
-        </div>`;
-      console.warn('GitHub fetch failed:', err);
-    }
-  }
-
-  function escapeHtml(s) {
-    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
-  function escapeAttr(s) { return escapeHtml(s); }
-
-  loadRepos();
-
-  /* ---------- 9. CONTACT FORM (Formspree) ---------- */
-
-  const form = document.getElementById('contact-form');
-  if (form) {
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const status = document.getElementById('form-status');
-      const submitBtn = form.querySelector('button[type=submit]');
-      const formData = new FormData(form);
-
-      // Formspree endpoint — REPLACE THIS URL with your own
-      // (See SEO-ACTION-PLAN.md or README.md for setup steps)
-      const endpoint = form.dataset.endpoint;
-
-      if (!endpoint || endpoint.includes('YOUR_FORMSPREE_ID')) {
-        // Fallback to mailto if Formspree isn't configured yet
-        const name = formData.get('name');
-        const email = formData.get('email');
-        const message = formData.get('message');
-        const subject = encodeURIComponent(`Website contact from ${name}`);
-        const body = encodeURIComponent(`${message}\n\n— ${name} (${email})`);
-        window.location.href = `mailto:swastik.chowbay@unimi.it?subject=${subject}&body=${body}`;
-        return;
-      }
-
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Sending…';
-      try {
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          body: formData,
-          headers: { 'Accept': 'application/json' }
-        });
-        if (res.ok) {
-          status.textContent = 'Thanks — message sent!';
-          status.className = 'form-status form-status--ok';
-          form.reset();
-        } else {
-          throw new Error('Failed');
-        }
-      } catch (err) {
-        status.textContent = 'Hmm, something went wrong. Please email directly.';
-        status.className = 'form-status form-status--err';
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = 'Send message <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m0 0l-6-6m6 6l-6 6"/></svg>';
-      }
+      s.append(g); t.g = g;
+      const lit = on => { g.classList.toggle('on', on); t.c.classList.toggle('on', on); };
+      g.onpointerenter = () => lit(true); g.onpointerleave = () => lit(false); t.c.onpointerenter = () => lit(true); t.c.onpointerleave = () => lit(false);
+      g.onclick = () => { t.c.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); t.c.classList.add('found'); setTimeout(() => t.c.classList.remove('found'), 4000); };
     });
-  }
-
-  /* ---------- 10. BOOKING MODAL (Cal.com) ---------- */
-
-  const bookFab = document.getElementById('book-fab');
-  const bookModal = document.getElementById('book-modal');
-  const calEmbed = document.getElementById('cal-embed');
-
-  if (bookFab && bookModal && calEmbed) {
-    const calLink = calEmbed.dataset.calLink;
-    let embedLoaded = false;
-
-    function openModal() {
-      bookModal.classList.add('is-open');
-      bookModal.setAttribute('aria-hidden', 'false');
-      document.body.classList.add('modal-open');
-
-      // Lazy-load the Cal.com embed only when first opened
-      if (!embedLoaded && calLink && !calLink.includes('YOUR_CALCOM')) {
-        // Cal.com inline embed — no JS library needed.
-        // Theme parameter matches the site's current theme.
-        const isLight = document.documentElement.classList.contains('theme-light');
-        const theme = isLight ? 'light' : 'dark';
-        calEmbed.innerHTML = `<iframe
-          src="https://cal.com/${calLink}?embed=true&theme=${theme}"
-          loading="lazy"
-          title="Book a meeting with Dr. Swastik via Cal.com"
-          referrerpolicy="strict-origin-when-cross-origin"
-          allow="payment; clipboard-write"
-        ></iframe>`;
-        embedLoaded = true;
-      }
-    }
-
-    function closeModal() {
-      bookModal.classList.remove('is-open');
-      bookModal.setAttribute('aria-hidden', 'true');
-      document.body.classList.remove('modal-open');
-    }
-
-    bookFab.addEventListener('click', openModal);
-
-    // Any element with data-close-modal closes (backdrop + close button)
-    bookModal.querySelectorAll('[data-close-modal]').forEach(el => {
-      el.addEventListener('click', closeModal);
-    });
-
-    // ESC key to close
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && bookModal.classList.contains('is-open')) {
-        closeModal();
-      }
-    });
-
-    // Re-load embed if theme changes while modal is open (rare but nice)
-    if (themeBtn) {
-      themeBtn.addEventListener('click', () => {
-        if (embedLoaded && bookModal.classList.contains('is-open')) {
-          embedLoaded = false;
-          // Reset to fallback then re-load with new theme
-          calEmbed.innerHTML = `<div class="book-modal__fallback"><p>Reloading…</p></div>`;
-          setTimeout(openModal, 100);
-        }
-      });
-    }
-  }
-
-})();
+  };
+  let last = 0; new ResizeObserver(() => { if (Math.abs(chart.clientWidth - last) > 4) { last = chart.clientWidth; plot(); } }).observe(chart); document.fonts?.ready.then(plot);
+}
