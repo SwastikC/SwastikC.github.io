@@ -1,9 +1,9 @@
 // swastikc.github.io. The page reads fine without this file; it adds the sky chart, read-outs and the Invert button.
 import figures from './figures.js';
+import sky from './sky.js';
 
 const root = document.documentElement;
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const NS = 'http://www.w3.org/2000/svg';
 root.classList.add('js');
 
 /* Invert: astronomers flip their images to see faint things */
@@ -33,6 +33,33 @@ if (star) {
   star.addEventListener('pointermove', move); star.addEventListener('pointerdown', move); star.addEventListener('pointerleave', leave);
 }
 
+/* The polariser: the lobes are the measured Q and U of LkCa 15, combined for the angle you choose */
+const turn = $('.turn');
+if (turn) {
+  const slider = $('input', turn), needle = $('.needle', turn), N = 218, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let q, u, ctx, picture, colours, timer;
+  const show = deg => {
+    slider.value = deg; needle.setAttribute('transform', `rotate(${-deg} 54.5 54.5)`); if (!ctx) return;
+    const c = Math.cos(deg * Math.PI / 90), s = Math.sin(deg * Math.PI / 90), out = new Uint32Array(picture.data.buffer);
+    for (let i = 0; i < out.length; i++) out[i] = colours[Math.max(0, Math.min(1023, 512 + (q[i] * c + u[i] * s) * 170 | 0))];
+    ctx.putImageData(picture, 0, 0);
+  };
+  const load = async () => {
+    const img = new Image(); img.src = 'images/research/lkca15-qu.webp'; await img.decode();
+    const cv = document.createElement('canvas'); cv.width = cv.height = N; cv.setAttribute('aria-hidden', 'true'); ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0);
+    const d = ctx.getImageData(0, 0, N, N).data, value = b => { const v = (b - 128) / 127; return Math.sign(v) * v * v * 3.4; }; // stored on a square-root scale
+    q = new Float32Array(N * N); u = new Float32Array(N * N); for (let i = 0; i < q.length; i++) { q[i] = value(d[4 * i]); u[i] = value(d[4 * i + 1]); }
+    colours = Uint32Array.from({ length: 1024 }, (_, i) => { const t = (i - 512) / 512, k = Math.min(1, Math.max(0, (Math.abs(t) ** .66 - .085) / .915)), [r, g, b] = t > 0 ? [212, 0, 26] : [13, 14, 16], mix = v => Math.round(255 + (v - 255) * k); return 255 << 24 | mix(b) << 16 | mix(g) << 8 | mix(r); });
+    picture = ctx.createImageData(N, N); $('img', turn).after(cv); turn.classList.add('on'); show(0);
+    if (!calm) { let deg = 0; timer = setInterval(() => { deg += 1.5; show(deg % 180); if (deg >= 180) clearInterval(timer); }, 33); } // one slow turn, to show that it turns
+  };
+  const byHand = deg => { clearInterval(timer); show(deg); };
+  new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); load().catch(() => {}); } }, { threshold: .45 }).observe(turn);
+  const point = e => { if (e.target === slider) return; const b = turn.getBoundingClientRect(), a = Math.atan2(b.left + b.width / 2 - e.clientX, b.top + b.height / 2 - e.clientY) * 180 / Math.PI; byHand(Math.round((a + 360) % 180)); };
+  turn.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) point(e); }); turn.addEventListener('pointerdown', point);
+  slider.addEventListener('input', () => byHand(+slider.value));
+}
+
 /* Charts: redraw at the width they are shown at, so the lettering keeps its size */
 const plots = $$('.plot[data-plot]');
 let numbers;
@@ -46,6 +73,18 @@ const draw = async el => {
 const sized = new ResizeObserver(es => es.forEach(e => draw(e.target)));
 const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { near.unobserve(e.target); sized.observe(e.target); } }), { rootMargin: '900px 0px' });
 plots.forEach(p => near.observe(p));
+
+/* Read off the wavelength under the pointer */
+for (const p of plots.filter(p => p.dataset.plot === 'spectrum')) {
+  const off = () => $$('.cursor, .reading', p).forEach(e => e.remove());
+  const on = e => {
+    off(); const s = $('svg', p), b = s.getBoundingClientRect(), k = s.viewBox.baseVal.width / b.width, x = (e.clientX - b.left) * k, y = (e.clientY - b.top) * k, W = s.viewBox.baseVal.width;
+    const row = s.dataset.rows.split(';').map(r => r.split(' ').map(Number)).find(r => y >= r[2] && y <= r[3] + 20); if (!row || x < 0 || x > W) return;
+    const right = x < W - 90, nm = (row[0] + x / W * (row[1] - row[0])).toFixed(1);
+    s.insertAdjacentHTML('beforeend', `<path class="cursor" d="M${x} ${row[2] + 24}V${row[3]}"/><text class="reading redt halo" x="${right ? x + 7 : x - 7}" y="${row[3] - 10}"${right ? '' : ' text-anchor="end"'}>${nm} nm</text>`);
+  };
+  p.addEventListener('pointermove', on); p.addEventListener('pointerdown', on); p.addEventListener('pointerleave', off);
+}
 
 for (const p of plots.filter(p => p.dataset.plot === 'hosts')) {
   let tip = null;
@@ -61,33 +100,24 @@ for (const p of plots.filter(p => p.dataset.plot === 'hosts')) {
   p.addEventListener('pointermove', on); p.addEventListener('pointerdown', on); p.addEventListener('pointerleave', off);
 }
 
-/* The sky: every star in the observing table that carries data-ra and data-dec (degrees) gets a red circle */
+/* The star chart. Every star in the observing table that carries data-ra and data-dec (degrees) is on it */
 const chart = $('.chart');
-if (chart) {
-  const el = (n, a = {}) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
-  // Hammer projection, RA 12h in the middle, east to the left
-  const hammer = (ra, dec) => { const l = -(((ra - 180 + 540) % 360) - 180) * Math.PI / 360, p = dec * Math.PI / 180, k = Math.sqrt(1 + Math.cos(p) * Math.cos(l)); return [.5 + Math.cos(p) * Math.sin(l) / k / 2, .5 - Math.sin(p) / k / 2]; };
-  const cells = $$('.log [data-ra]').map(c => ({ c, xy: hammer(+c.dataset.ra, +c.dataset.dec), label: c.dataset.label ?? c.textContent.trim() }));
-  const plot = () => {
-    const W = chart.clientWidth, k = W / 2012, H = 1012 * k; $('svg', chart)?.remove();
-    const s = el('svg', { viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' }), boxes = [], r = W < 700 ? 5 : 7; chart.append(s);
-    const at = cells.map(t => [(6 + t.xy[0] * 2000) * k, (6 + t.xy[1] * 1000) * k]);
-    at.forEach(([x, y]) => boxes.push([x - r, y - r, x + r, y + r]));
-    cells.forEach((t, i) => {
-      const [x, y] = at[i], R = t.c.dataset.area ? t.c.dataset.area * 5.5 * k : r, g = el('g'), side = t.c.dataset.side || 'r';
-      g.append(el('circle', { cx: x, cy: y, r: R, class: t.c.dataset.area ? 'area' : '' }));
-      if (t.label) {
-        const q = el('text', { y: y + 5 }); q.textContent = t.label; g.append(q); s.append(g); const w = q.getComputedTextLength() || t.label.length * 8;
-        const hit = b => boxes.some((o, j) => j !== i && b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]) || b[0] < 0 || b[2] > W;
-        const opts = [side, side === 'r' ? 'l' : 'r'].flatMap(sd => [0, 11, -11].map(dy => [sd, dy]));
-        const fit = opts.map(([sd, dy]) => [sd === 'r' ? x + R + 6 : x - R - 6 - w, dy]).find(([lx, dy]) => !hit([lx, y - 9 + dy, lx + w, y + 9 + dy]));
-        if (fit) { q.setAttribute('x', fit[0]); q.setAttribute('y', y + 5 + fit[1]); boxes.push([fit[0], y - 9 + fit[1], fit[0] + w, y + 9 + fit[1]]); } else { q.setAttribute('x', Math.min(Math.max(0, x - w / 2), W - w)); q.setAttribute('y', y - R - 8); q.classList.add('later'); }
-      }
-      s.append(g); t.g = g;
-      const lit = on => { g.classList.toggle('on', on); t.c.classList.toggle('on', on); };
-      g.onpointerenter = () => lit(true); g.onpointerleave = () => lit(false); t.c.onpointerenter = () => lit(true); t.c.onpointerleave = () => lit(false);
-      g.onclick = () => { t.c.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); t.c.classList.add('found'); setTimeout(() => t.c.classList.remove('found'), 4000); };
-    });
-  };
-  let last = 0; new ResizeObserver(() => { if (Math.abs(chart.clientWidth - last) > 4) { last = chart.clientWidth; plot(); } }).observe(chart); document.fonts?.ready.then(plot);
+if (chart) sky(chart, $('.now'), $$('.log [data-ra]'));
+
+/* BibTeX for the published papers, made from what the page says about them */
+const journals = { 'A&A': '\\aap', AJ: '\\aj', ApJ: '\\apj', 'Rep. Adv. Phys. Sci.': 'Reports in Advances of Physical Sciences' };
+for (const li of $$('.refs li')) {
+  const ref = $('.jr a[href*="doi.org"]', li), m = ref?.textContent.replace(/\u00a0/g, ' ').match(/^(.+?) (\d+), (\w+) \((\d{4})\)$/); if (!m) continue;
+  const names = $('.au', li).cloneNode(true); $$('i', names).forEach(i => i.remove());
+  const authors = names.textContent.replace(/\u00a0/g, ' ').trim().replace(/\.$/, '').split(/,\s+/).map(n => { const q = n.match(/^((?:[A-Z]\.\s?)+)(.+)$/); return q ? `{${q[2]}}, ${q[1].trim()}` : `{${n.replace(/ K$/, ' K.')}}`; });
+  const arxiv = $('.jr a[href*="arxiv.org"]', li)?.href.split('/').pop(), key = authors[0].match(/{(.+?)}/)[1].normalize('NFD').replace(/[^A-Za-z]/g, '') + m[4] + m[3];
+  const lines = [['author', `{${authors.join(' and ')}}`], ['title', `"{${$('.ti', li).textContent.replace(/\u00a0/g, ' ').replace(/\.$/, '')}}"`], ['journal', `{${journals[m[1]] ?? m[1]}}`], ['year', m[4]], ['volume', `{${m[2]}}`], ['eid', `{${m[3]}}`], ['doi', `{${ref.href.split('doi.org/')[1]}}`]];
+  if (arxiv) lines.push(['archivePrefix', '{arXiv}'], ['eprint', `{${arxiv}}`]);
+  const bib = `@ARTICLE{${key},\n${lines.map(([k, v]) => `${k.padStart(14)} = ${v}`).join(',\n')}\n}`, b = Object.assign(document.createElement('button'), { type: 'button', className: 'bib', textContent: 'BibTeX' });
+  b.addEventListener('click', async () => {
+    const open = $('pre', li); if (open) return open.remove();
+    const pre = Object.assign(document.createElement('pre'), { textContent: bib }); li.append(pre);
+    try { await navigator.clipboard.writeText(bib); b.textContent = 'BibTeX copied'; setTimeout(() => { b.textContent = 'BibTeX'; }, 2500); } catch { getSelection().selectAllChildren(pre); }
+  });
+  $('.jr', li).append(', ', b);
 }

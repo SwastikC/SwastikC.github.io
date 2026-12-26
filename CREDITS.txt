@@ -27,3 +27,11 @@ Star positions, Milky Way outline and constellation figures (images/sky.svg), fr
   3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
   
   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+Disk images (images/disks/), redrawn in black and white from figures in
+  Ren, Benisty, Ginski, Tazaki, Wallack, Milli, Garufi, Bae, Facchini, Menard, Pinilla, C. Swastik, Teague
+  and Wahhaj 2023, A&A 680, A114, https://doi.org/10.1051/0004-6361/202347353
+  Wahhaj, Benisty, Ginski, C. Swastik and others 2024, A&A 687, A257, https://doi.org/10.1051/0004-6361/202349018
+  C. Swastik, Wahhaj, Benisty and others 2026, A&A 706, A312, https://doi.org/10.1051/0004-6361/202449743
+  A&A publishes these articles open access under the Creative Commons Attribution License 4.0,
+  https://creativecommons.org/licenses/by/4.0/

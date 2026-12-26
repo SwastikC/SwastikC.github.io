@@ -9,11 +9,14 @@ My website, live at https://swastikc.github.io. It is one page of plain HTML, CS
 | `index.html` | The page: text, papers, talks, observing table |
 | `css/style.css`, `js/script.js` | Styling and behaviour |
 | `js/figures.js` | Draws the charts |
+| `js/sky.js` | The star chart and what is above the telescope right now |
 | `data/figures.json` | The numbers behind the charts |
 | `images/lkca15-strokes.svg` | The disk at the top: polarisation of LkCa 15, one stroke per 1.6 pixels |
-| `images/research/` | The LkCa 15 images |
+| `images/disks/` | The eighteen disks, all cut to the same physical scale |
+| `images/research/` | The LkCa 15 images. `lkca15-qu.webp` holds the polarisation data for the polariser |
 | `images/sky.svg` | The star chart, without the red circles |
-| `fonts/` | The fonts, with their licences |
+| `fonts/` | The fonts |
+| `CREDITS.txt` | Licences and sources of the fonts, the star chart and the disk images |
 | `cv.pdf` | The CV. `CV_Swastik.pdf` is the same file, kept for old links |
 | `404.html` | Shown for wrong addresses |
 | `about.html`, `contact.html`, `projects.html`, `research.html`, `website/` | Send old links to the right place |
@@ -23,7 +26,7 @@ My website, live at https://swastikc.github.io. It is one page of plain HTML, CS
 
 **News.** Copy a line in the list under "Lately" in `index.html`.
 
-**A paper.** Copy an entry in the `refs` list. Give it an `id` if something else on the page links to it. Update the count at the top of the section.
+**A paper.** Copy an entry in the `refs` list. Give it an `id` if something else on the page links to it. Update the count at the top of the section. The BibTeX button is made from the entry itself, so keep the form "Journal volume, page (year)" and the DOI link.
 
 **A talk.** Copy a line in one of the two lists under "Talks".
 

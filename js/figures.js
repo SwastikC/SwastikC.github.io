@@ -64,7 +64,7 @@ export function spectrum(d, W, coarse) {
     o += `<path class="ax" d="M0 ${f(yb)}H${f(W)}${step10.map(l => `M${f(x(l))} ${f(yb)}v-${lab.includes(l) ? 8 : 4}`).join('')}"/>` + lab.filter(l => x(l) > 12 && x(l) < W - 12).map(l => text(x(l), yb + 18, l, '', 'middle')).join('');
   });
   o += text(W / 2, H - 1, 'wavelength (nm)', '', 'middle');
-  return svg(W, H, o, 'spectrum');
+  return svg(W, H, o, 'spectrum').replace('<svg ', `<svg data-rows="${rows.map(([a, b], r) => [a, b, f(r * (h + 38)), f(r * (h + 38) + h + 8)].join(' ')).join(';')}" `);
 }
 
 // WISPIT 2 up close: the observed spectrum over a model of a bare star
@@ -105,7 +105,7 @@ export function step(d, W) {
   const y = v => B - (v - 36) / 26 * (B - T), xb = L + (W - L - R) * .5, yt = [40, 50, 60];
   let o = box(L, T, W - R, B, [xb], yt.map(y), [], range(38, 60, 2).map(y));
   o += yt.map(v => text(L - 8, y(v) + 5, v, '', 'end')).join('');
-  o += `<path class="ln dots" d="M${f(xb)} ${T + 10}V${f(B - 10)}"/>`;
+  o += `<path class="ln dots" d="M${f(xb)} ${T + 36}V${f(B - 10)}"/>`;
   o += `<path class="ln thick" d="M${L + 12} ${f(y(below))}H${f(xb)}"/><path class="ln red thick" d="M${f(xb)} ${f(y(above))}H${f(W - R - 12)}"/>`;
   o += text((L + xb) / 2, y(below) - 12, below.toFixed(1) + ' km/s', 'big', 'middle') + text((W - R + xb) / 2, y(above) + 28, above.toFixed(1) + ' km/s', 'big redt', 'middle');
   o += text(xb, B + 18, at, '', 'middle') + text((L + W - R) / 2, B + 37, W >= 470 ? 'mass of the companion (Jupiter masses)' : 'companion mass (Jupiter masses)', '', 'middle');
