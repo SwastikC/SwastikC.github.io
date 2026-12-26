@@ -164,6 +164,8 @@ figcaption a { color: inherit }
 .disk:hover > span { z-index: 2; color: var(--red); background: var(--paper); padding: 0 5px }
 .disk:hover i { display: block }
 .redt { color: var(--red) }
+.flipped, .inverted .plain { display: none }
+.inverted .flipped { display: inline }
 @container (max-width: 1080px) {
   .sheet { aspect-ratio: 740 / 794 }
   .disk { left: var(--bx); top: var(--by); width: var(--bw) }
