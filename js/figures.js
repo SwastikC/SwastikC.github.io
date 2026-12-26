@@ -2,6 +2,8 @@
 // and returns an SVG. tools/figures.mjs uses them to write the charts into index.html, and script.js
 // uses them again to redraw a chart when it is shown at a different width, so the labels stay readable.
 
+import { light, wavelength, speed, star } from './colour.js';
+
 const f = v => String(Math.round(v * 10) / 10);
 const minus = v => String(v).replace('-', '\u2212');
 const text = (x, y, s, cls = '', anchor = 'start', extra = '') =>
@@ -16,6 +18,8 @@ function box(x0, y0, x1, y1, xt, yt, xm = [], ym = []) {
   for (const [ts, l] of [[yt, 8], [ym, 4]]) for (const y of ts) d += `M${f(x0)} ${f(y)}h${l}M${f(x1)} ${f(y)}h-${l}`;
   return `<path class="ax" d="${d}"/>`;
 }
+// A left-to-right gradient, in the units of the chart. Stops are [x, colour]
+const ramp = (id, stops) => { const a = stops[0][0], b = stops[stops.length - 1][0]; return `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f(a)}" x2="${f(b)}" y1="0" y2="0">${stops.map(([x, c]) => `<stop offset="${((x - a) / (b - a)).toFixed(3)}" stop-color="${c}"/>`).join('')}</linearGradient>`; };
 const range = (a, b, s) => { const o = []; for (let v = a; v <= b + 1e-9; v += s) o.push(Math.round(v * 1e6) / 1e6); return o; };
 
 // H-alpha profiles of seven stars, stacked, each hiding what is behind it
@@ -28,6 +32,7 @@ export function ridge(d, W) {
     const y0 = top + i * gap, p = d.halpha[s], line = p.map(([v, q]) => `${f(x(v))} ${f(y0 - (q - 1) * unit)}`).join('L');
     const last = i === stars.length - 1, peak = Math.max(...p.map(q => q[1]));
     o += `<path class="hide" d="M${f(x(p[0][0]))} ${f(y0 + 30)}L${line}L${f(x(p[p.length - 1][0]))} ${f(y0 + 30)}Z"/>`;
+    if (!last) o += `<path class="fill" fill="url(#speed)" d="M${f(x(p[0][0]))} ${f(y0)}L${p.map(([v, q]) => `${f(x(v))} ${f(y0 - Math.max(0, q - 1) * unit)}`).join('L')}L${f(x(p[p.length - 1][0]))} ${f(y0)}Z"/>`;
     o += `<path class="ln${last ? ' red' : ''}" d="M${line}"/>`;
     if (wide) o += text(L - 14, y0 + 5, s, last ? 'redt' : '', 'end') + (last ? '' : text(W - R + 12, y0 + 5, '\u00d7' + peak.toFixed(1), 'dim'));
     else o += text(2, y0 - 6, s, 'halo' + (last ? ' redt' : '')) + (last ? '' : text(W - 2, y0 - 6, '\u00d7' + peak.toFixed(1), 'dim halo', 'end'));
@@ -36,35 +41,32 @@ export function ridge(d, W) {
   o += `<path class="ax" d="M${f(x(-400))} ${f(yb)}H${f(x(400))}${xs.map(v => `M${f(x(v))} ${f(yb)}v-7`).join('')}${range(-400, 400, 50).map(v => `M${f(x(v))} ${f(yb)}v-3.5`).join('')}"/>`;
   o += xs.map((v, i) => text(x(v), yb + 17, minus(v), '', wide ? 'middle' : i === 0 ? 'start' : i === xs.length - 1 ? 'end' : 'middle')).join('');
   o += text((x(-400) + x(400)) / 2, yb + 35, wide ? 'speed of the gas along our line of sight (km/s)' : 'speed along our line of sight (km/s)', '', 'middle');
-  return svg(W, H, o, 'ridge');
+  return svg(W, H, `<defs>${ramp('speed', [-400, -140, -25, 25, 140, 400].map(v => [x(v), speed(v)]))}</defs>${o}`, 'ridge');
 }
 
 // The whole optical spectrum of WISPIT 2, cut into as many rows as the width asks for
 export function spectrum(d, W, coarse) {
   const rows = W >= 900 ? [[451.5, 870.5]] : W >= 560 ? [[451.5, 672], [650, 870.5]] : [[451.5, 600], [590, 738.5], [722, 870.5]];
-  const u = W >= 900 ? 290 : 190, top = 44, h = top + .72 * u, H = rows.length * (h + 52) - (rows.length - 1) * 14, small = W < 900;
-  const marks = [['magnesium', [517.3]], ['sodium', [589.3]], ['hydrogen', [656.28], 'red'], ['calcium', [849.8, 854.2, 866.2]]];
+  const u = W >= 900 ? 300 : 200, top = 62, h = top + .74 * u, pitch = h + 40, H = rows.length * pitch + 12, small = W < 900, y = (y0, v) => y0 + top + (1.035 - v) * u;
+  const marks = [['magnesium', [517.3]], ['sodium', [589.3]], ['hydrogen', [656.28], 'red'], ['lithium', [670.8], '', 1], ['oxygen', [688.5]], ['oxygen, in our own air', [762]], ['calcium', [849.8, 854.2, 866.2]]];
   const seen = new Set();
-  let o = '';
+  let o = '', defs = '';
   rows.forEach(([a, b], r) => {
-    const y0 = r * (h + 38), x = l => (l - a) / (b - a) * W, y = f1 => y0 + top + (1.035 - f1) * u;
+    const y0 = r * pitch, x = l => (l - a) / (b - a) * W, yb = y0 + h + 4;
     let last = null; const P = d.wispit2.full.filter(p => p[0] >= a && p[0] <= b).filter((p, i, q) => { const keep = !last || i === q.length - 1 || Math.abs(p[1] - last[1]) * u > (coarse ? 1.6 : .4) || x(p[0]) - x(last[0]) > (coarse ? 5 : 1.5); if (keep) last = p; return keep; });
-    const path = q => 'M' + q.map(([l, v]) => `${f(x(l))} ${f(y(v))}`).join('L');
-    o += `<path class="ln" d="${path(P)}"/>`;
-    const red = P.filter(([l]) => l > 654.4 && l < 658.4); if (red.length > 2) o += `<path class="ln hide-line" d="${path(red)}"/><path class="ln red" d="${path(red)}"/>`;
-    for (const [n, ls, c] of marks) {
-      const m = ls.reduce((s, v) => s + v, 0) / ls.length; if (seen.has(n) || ls[0] < a + 3 || ls[ls.length - 1] > b - 2) continue; seen.add(n);
-      const X = x(m), end = X > W - 45 ? 'end' : X < 45 ? 'start' : 'middle';
-      o += `<path class="ln thin${c ? ' red' : ''}" d="${ls.map(l => `M${f(x(l))} ${f(y0 + 21)}V${f(y(1.05))}`).join('')}"/>` + text(end === 'middle' ? X : end === 'end' ? Math.min(W, X + 32) : Math.max(0, X - 32), y0 + 15, n, c ? 'redt' : '', end);
+    const line = P.map(([l, v]) => `${f(x(l))} ${f(y(y0, v))}`).join('L'), stops = [a, ...light.map(q => q[0]).filter(l => l > a && l < b), b].map(l => [x(l), wavelength(l)]);
+    defs += ramp(`light-${r}`, stops);
+    o += `<path class="fill" fill="url(#light-${r})" d="M${f(x(P[0][0]))} ${f(yb)}L${line}L${f(x(P[P.length - 1][0]))} ${f(yb)}Z"/><path class="ln" d="M${line}"/>`;
+    for (const [n, ls, c, low] of marks) {
+      const m = ls.reduce((s, v) => s + v, 0) / ls.length, half = n.length * 4.6; if (seen.has(n + m) || ls[0] < a + 3 || ls[ls.length - 1] > b - 2) continue; seen.add(n + m);
+      const X = x(m), tx = Math.max(half, Math.min(W - half, X)), ty = y0 + (low ? 35 : 14);
+      o += `<path class="ln thin${c ? ' red' : ''}" d="${ls.map(l => `M${f(x(l))} ${f(ty + 6)}V${f(y(y0, 1.05))}`).join('')}"/>` + text(tx, ty, n, (c ? 'redt ' : '') + 'halo', 'middle');
     }
-    if (670.8 > a + 8 && 670.8 < b && !seen.has('li')) { seen.add('li'); o += `<path class="ln thin" d="M${f(x(670.8))} ${f(y(.895))}V${f(y(.84))}"/>` + text(Math.min(x(670.8), W), y(.84) + 16, 'lithium', '', x(670.8) > W - 30 ? 'end' : 'middle'); }
-    if (760 > a + 3 && 775 < b && !seen.has('o2')) { seen.add('o2'); o += text(x(772), y(.52), 'oxygen, in the air', '') + text(x(772), y(.52) + 18, 'above the telescope', ''); }
-    if (687 > a + 12 && 687 < b - 5 && !seen.has('o2b')) { seen.add('o2b'); o += text(x(688), y(.72) + 16, 'oxygen', '', 'middle'); }
-    const yb = y0 + h + 8, step10 = range(Math.ceil(a / 10) * 10, b, 10), lab = step10.filter(l => l % (small ? 20 : 50) === 0);
-    o += `<path class="ax" d="M0 ${f(yb)}H${f(W)}${step10.map(l => `M${f(x(l))} ${f(yb)}v-${lab.includes(l) ? 8 : 4}`).join('')}"/>` + lab.filter(l => x(l) > 12 && x(l) < W - 12).map(l => text(x(l), yb + 18, l, '', 'middle')).join('');
+    const step10 = range(Math.ceil(a / 10) * 10, b, 10), lab = step10.filter(l => l % (small ? 20 : 50) === 0);
+    o += `<path class="ax" d="M0 ${f(yb)}H${f(W)}${step10.map(l => `M${f(x(l))} ${f(yb)}v${lab.includes(l) ? 7 : 4}`).join('')}"/>` + lab.filter(l => x(l) > 12 && x(l) < W - 12).map(l => text(x(l), yb + 22, l, '', 'middle')).join('');
   });
   o += text(W / 2, H - 1, 'wavelength (nm)', '', 'middle');
-  return svg(W, H, o, 'spectrum').replace('<svg ', `<svg data-rows="${rows.map(([a, b], r) => [a, b, f(r * (h + 38)), f(r * (h + 38) + h + 8)].join(' ')).join(';')}" `);
+  return svg(W, H, `<defs>${defs}</defs>${o}`, 'spectrum').replace('<svg ', `<svg data-rows="${rows.map(([a, b], r) => [a, b, f(r * pitch), f(r * pitch + h + 4)].join(' ')).join(';')}" `);
 }
 
 // WISPIT 2 up close: the observed spectrum over a model of a bare star
@@ -72,6 +74,8 @@ export function line(d, W) {
   const wide = W >= 470, H = Math.min(350, W * .78) + 46, L = wide ? 52 : 44, R = 1, T = 1, B = H - 46, { observed, model } = d.wispit2;
   const x = v => L + (v - 651) / 11 * (W - L - R), y = v => B - (v - .884) / .136 * (B - T), xt = range(652, 660, 2), yt = [.9, .92, .94, .96, .98, 1];
   let o = box(L, T, W - R, B, xt.map(x), yt.map(y), range(651.5, 661.5, .5).map(x), range(.89, 1.01, .01).map(y));
+  const gx = range(655.5, 657, .05), at = (P, l) => { const i = P.findIndex(p => p[0] >= l), a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (l - a[0]) / (b[0] - a[0]); };
+  o += `<path class="fill" fill="${wavelength(656.28)}" opacity=".2" d="M${gx.map(l => `${f(x(l))} ${f(y(at(observed, l)))}`).join('L')}L${[...gx].reverse().map(l => `${f(x(l))} ${f(y(Math.min(at(observed, l), at(model, l))))}`).join('L')}Z"/>`;
   o += `<path class="ln thin hatch" d="${model.map(([l, , a, b]) => `M${f(x(l))} ${f(y(a))}V${f(y(b))}`).join('')}"/>`;
   o += `<path class="ln dots" d="M${f(x(656.28))} ${T + 30}V${f(B - 10)}"/>` + text(x(656.28), T + 23, 'H\u03b1', '', 'middle');
   o += `<path class="ln" d="M${model.map(([l, m]) => `${f(x(l))} ${f(y(m))}`).join('L')}"/><path class="ln red mid" d="M${observed.map(([l, v]) => `${f(x(l))} ${f(y(v))}`).join('L')}"/>`;
@@ -83,10 +87,10 @@ export function line(d, W) {
 // Distances from the star, to scale, with the orbits as quarter circles
 export function ruler(d, W) {
   const H = Math.min(250, W * .44) + 44, x0 = 7, k = (W - 22) / 102, y0 = H - 44, top = 6;
-  const arc = (r, cls) => { const R = r * k, h = Math.min(R, y0 - top), xe = x0 + Math.sqrt(R * R - h * h); return `<path class="${cls}" d="M${f(x0 + R)} ${f(y0)}A${f(R)} ${f(R)} 0 0 0 ${f(xe)} ${f(y0 - h)}"/>`; };
+  const arc = (r, cls, colour) => { const R = r * k, h = Math.min(R, y0 - top), xe = x0 + Math.sqrt(R * R - h * h); return `<path class="${cls}"${colour ? ` style="stroke:${colour}"` : ''} d="M${f(x0 + R)} ${f(y0)}A${f(R)} ${f(R)} 0 0 0 ${f(xe)} ${f(y0 - h)}"/>`; };
   let o = `<circle class="dot" cx="${x0}" cy="${f(y0)}" r="3.2"/>`;
-  const rows = [['Jupiter', 5.2], ['Saturn', 9.58], ['Uranus', 19.2], ['Neptune', 30.05]];
-  for (const [, r] of rows) o += arc(r, 'ln thin');
+  const rows = [['Jupiter', 5.2, '#c4742e'], ['Saturn', 9.58, '#d1a02c'], ['Uranus', 19.2, '#2fa9b8'], ['Neptune', 30.05, '#2f5fe0']];
+  for (const [, r, c] of rows) o += arc(r, 'ln mid', c);
   o += arc(94, 'ln red thick');
   o += `<path class="ln red planet" d="M${f(x0 + 15 * k)} ${f(y0)}H${f(x0 + 20 * k)}"/>`;
   rows.forEach(([n, r], i) => { const a = (W >= 470 ? [.62, 1.02, 1, 1.02] : [1.15, 1.35, 1.12, 1.02])[i], R = r * k; o += text(x0 + R * Math.cos(a) + 6, y0 - R * Math.sin(a) + (i ? 0 : 4), n, 'halo'); });
@@ -106,8 +110,8 @@ export function step(d, W) {
   let o = box(L, T, W - R, B, [xb], yt.map(y), [], range(38, 60, 2).map(y));
   o += yt.map(v => text(L - 8, y(v) + 5, v, '', 'end')).join('');
   o += `<path class="ln dots" d="M${f(xb)} ${T + 36}V${f(B - 10)}"/>`;
-  o += `<path class="ln thick" d="M${L + 12} ${f(y(below))}H${f(xb)}"/><path class="ln red thick" d="M${f(xb)} ${f(y(above))}H${f(W - R - 12)}"/>`;
-  o += text((L + xb) / 2, y(below) - 12, below.toFixed(1) + ' km/s', 'big', 'middle') + text((W - R + xb) / 2, y(above) + 28, above.toFixed(1) + ' km/s', 'big redt', 'middle');
+  o += `<path class="ln thick giant" d="M${L + 12} ${f(y(below))}H${f(xb)}"/><path class="ln thick dwarf" d="M${f(xb)} ${f(y(above))}H${f(W - R - 12)}"/>`;
+  o += text((L + xb) / 2, y(below) - 12, below.toFixed(1) + ' km/s', 'big giant', 'middle') + text((W - R + xb) / 2, y(above) + 28, above.toFixed(1) + ' km/s', 'big dwarf', 'middle');
   o += text(xb, B + 18, at, '', 'middle') + text((L + W - R) / 2, B + 37, W >= 470 ? 'mass of the companion (Jupiter masses)' : 'companion mass (Jupiter masses)', '', 'middle');
   o += text(L + 14, T + 24, 'spread in velocity (km/s)', '');
   return svg(W, H, o, 'step');
@@ -120,11 +124,11 @@ export function ages(d, W) {
   let o = box(L, T, W - R, B, xs.slice(1, -1).map(x), [], range(2.25, 5.75, .25).map(x));
   d.ages.forEach(([n, a, b], i) => {
     const y0 = T + g * (i + .5) + (wide ? 1 : 14);
-    o += `<path class="ln thin" d="M${f(x(a) + 5)} ${f(y0)}H${f(x(b) - 5)}"/><circle class="dot red" cx="${f(x(a))}" cy="${f(y0)}" r="4.6"/><circle class="dot" cx="${f(x(b))}" cy="${f(y0)}" r="4.6"/>`;
+    o += `<path class="ln thin" d="M${f(x(a) + 5)} ${f(y0)}H${f(x(b) - 5)}"/><circle class="dot giant" cx="${f(x(a))}" cy="${f(y0)}" r="5.4"/><circle class="dot small" cx="${f(x(b))}" cy="${f(y0)}" r="5.4"/>`;
     o += wide ? text(L - 12, y0 + 5, n, '', 'end') : text(L + 12, y0 - 12, n, 'halo');
   });
   const [, a0, b0] = d.ages[0];
-  o += text(x(a0), T - 10, 'giant planets', 'redt', 'middle') + text(x(b0), T - 10, 'small planets', '', 'middle');
+  o += text(x(a0), T - 10, 'giant planets', 'giant', 'middle') + text(x(b0), T - 10, 'small planets', 'small', 'middle');
   o += xs.map((v, i) => text(x(v), B + 18, v, '', !wide && i === 0 ? 'start' : i === xs.length - 1 ? 'end' : 'middle')).join('') + text((L + W - R) / 2, B + 37, 'median age of the stars (billion years)', '', 'middle');
   return svg(W, H, o, 'ages');
 }
@@ -143,9 +147,9 @@ export function hosts(d, W) {
     if (!s.m.length) continue;
     const [v, up, dn] = s.fe, yy = y(v), xs = s.m.map(p => x(p[0]));
     let g = `<path class="ln thin" d="M${f(xs[0])} ${f(y(v + up))}V${f(y(v - dn))}${xs.length > 1 ? `M${f(Math.min(...xs))} ${f(yy)}H${f(Math.max(...xs))}` : ''}"/>`;
-    g += [...new Set(xs.map(f))].map(q => `<circle class="${s.lit ? 'ring' : 'dot'}" cx="${q}" cy="${f(yy)}" r="4.4"/>`).join('');
+    g += [...new Set(xs.map(f))].map(q => `<circle class="${s.lit ? 'ring' : 'dot'}" style="${s.lit ? 'stroke' : 'fill'}:${star(s.t)}" cx="${q}" cy="${f(yy)}" r="5.6"/>`).join('');
     const ms = [...new Set(s.m.map(p => Math.round(p[0] * 10) / 10))].join(' and ');
-    marks += `<g class="pt" data-x="${f(xs[0])}" data-y="${f(yy)}" data-tip="${s.n}: [Fe/H] ${(v > 0 ? '+' : '') + minus(v.toFixed(2))}, ${ms} Jupiter masses">${g}</g>`;
+    marks += `<g class="pt" data-x="${f(xs[0])}" data-y="${f(yy)}" data-tip="${s.n}: [Fe/H] ${(v > 0 ? '+' : '') + minus(v.toFixed(2))}, ${ms} Jupiter masses, ${Math.round(s.t / 100) * 100} K">${g}</g>`;
     const l = lab[s.n]; if (l) names += text((l[2] === 'end' ? Math.min(...xs) : l[2] === 'middle' ? (Math.min(...xs) + Math.max(...xs)) / 2 : Math.max(...xs)) + l[0], yy + l[1], s.n, 'halo', l[2] || 'start');
   }
   o += names + marks;

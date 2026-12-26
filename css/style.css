@@ -1,5 +1,5 @@
 /* swastikc.github.io
-   One pen, one red. Everything on the page is a line; the red is hydrogen-alpha. */
+   One pen, and colour only where it stands for something. The red is hydrogen-alpha. */
 
 @font-face { font-family: "STIX Two Text"; src: url("../fonts/stix-two-text.woff2") format("woff2"); font-weight: 400 700; font-display: swap }
 @font-face { font-family: "STIX Two Text"; src: url("../fonts/stix-two-text-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap }
@@ -16,7 +16,11 @@
   --ink: #0d0e10;
   --dim: #5a5e66;
   --hair: #c9ccd1;
-  --red: #d4001a;
+  --red: #d4001a;       /* hydrogen-alpha, 656.28 nm */
+  --giant: #d9670b;     /* giant planets */
+  --giant-ink: #a84e06;
+  --dwarf: #a3257f;     /* brown dwarfs would look magenta */
+  --small: #1f6fd6;
   --side: clamp(20px, 5vw, 88px);
   --text: "STIX Two Text", "STIX Signs", "Times sized", "Times New Roman", serif;
   --pen: "Hershey Roman", "STIX Two Text", serif;
@@ -29,6 +33,10 @@
   --dim: #a4a7ad;
   --hair: #3b3e44;
   --red: #ff5a47;
+  --giant: #ff9a45;
+  --giant-ink: #ff9a45;
+  --dwarf: #ec6fc4;
+  --small: #6fb0ff;
 }
 
 *, *::before, *::after { box-sizing: border-box }
@@ -68,12 +76,16 @@ sup, sub { font-size: .7em; line-height: 0 }
 .aka { margin-top: .5rem; color: var(--dim) }
 .star { position: absolute; left: calc(var(--sx) - 71 * var(--k)); top: calc(var(--sy) - 47 * var(--k)); width: calc(141 * var(--k)); height: calc(107 * var(--k)) }
 .star img { width: 100%; height: 100%; max-width: none }
-.inverted .star img, .inverted .chart img { filter: invert(1) brightness(1.08) }
-.star .read { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--red); pointer-events: none }
-.star output { position: absolute; font: 15px/1.25 var(--plot); color: var(--red); white-space: nowrap; pointer-events: none; padding: 1px 5px; background: var(--paper) }
+.inverted .star img { filter: brightness(1.22) saturate(1.05) }
+.star .read { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; pointer-events: none }
+.star .read circle { vector-effect: non-scaling-stroke; stroke: var(--ink); stroke-width: .9; opacity: .6 }
+.star .read .dot { fill: var(--ink); stroke: none; opacity: 1 }
+.star .read .ring { stroke-width: 1.6; opacity: 1 }
+.star output { position: absolute; font: 15px/1.25 var(--plot); color: var(--ink); white-space: nowrap; pointer-events: none; padding: 1px 5px; background: var(--paper) }
 .star output:empty { display: none }
 .spectrum { position: absolute; left: 0; bottom: 26px; width: 100%; height: 150px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; overflow: visible }
-.ha { stroke: var(--red); stroke-width: 2.3 }
+.ha { stroke: var(--red); stroke-width: 2.6 }
+.hill { stroke: none; fill: color-mix(in srgb, var(--red) 16%, transparent) }
 .spectrum.narrow { display: none }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -92,7 +104,7 @@ sup, sub { font-size: .7em; line-height: 0 }
 time { color: var(--dim); font-variant-numeric: lining-nums tabular-nums }
 
 /* Lines between sections: pieces of a real spectrum */
-.rule { display: block; width: 100%; height: 92px; margin: clamp(56px, 8vw, 112px) 0 0; fill: none; stroke: currentColor; stroke-width: 1.3; overflow: visible }
+.rule { display: block; width: 100%; height: 92px; margin: clamp(56px, 8vw, 112px) 0 0; fill: none; stroke-width: 2.2; overflow: visible }
 .rule path { vector-effect: non-scaling-stroke; stroke-linejoin: round }
 .rule-note { display: block; padding: 0 var(--side); font: 14px/1.3 var(--plot); color: var(--dim); text-align: right }
 
@@ -125,47 +137,50 @@ figcaption { font-size: 1.0625rem; line-height: 1.45; color: var(--dim); max-wid
 figcaption a { color: inherit }
 .under figcaption { color: var(--ink) }
 .result figcaption { margin-top: .8rem }
-.plates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; outline: 1px solid var(--ink); outline-offset: -1px }
+.plates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border: 1px solid var(--hair) }
 .plate { position: relative }
-.plate + .plate { border-left: 1px solid var(--ink) }
-.plate img { width: 100%; height: auto; mix-blend-mode: multiply }
-.inverted .plate img { mix-blend-mode: normal; filter: invert(1) hue-rotate(180deg) }
+.plate + .plate { border-left: 1px solid var(--hair) }
+.plate img { width: 100%; height: auto }
 .plate svg { position: absolute; inset: 0; width: 100%; height: 100% }
 .plate svg path { fill: none; stroke: var(--ink); stroke-width: 1.3; vector-effect: non-scaling-stroke }
 .plate span { position: absolute; font: 15px/1.2 var(--plot); color: var(--ink) }
 .plate .tl { left: 14px; top: 12px }
 .plate .scale { left: calc(18 / 109 * 100%); bottom: calc(14 / 109 * 100%); transform: translateX(-50%) }
 
+/* Night: a dark band across the page, the same in both views */
+.night { --paper: #07090f; --ink: #f3f2ee; --dim: #aab0bd; --hair: #333946; --red: #ff6a55; margin: 0 calc(var(--side) * -1); padding: clamp(48px, 5vw, 84px) var(--side) clamp(56px, 6vw, 96px); background: var(--paper); color: var(--ink) }
+.night + .result { margin-top: clamp(64px, 8vw, 118px) }
+.night a:hover { color: #ffc46b }
+.night :focus-visible { outline-color: #ffc46b }
+
 /* The polariser */
 .turn { cursor: grab; touch-action: pan-y }
-.turn canvas { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply }
+.turn canvas { position: absolute; inset: 0; width: 100%; height: 100% }
 .turn.on img { visibility: hidden }
-.inverted .turn canvas { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen }
 .turn circle { fill: var(--paper) }
-.turn .needle { stroke: var(--red); stroke-width: 3; stroke-linecap: round }
+.turn .needle { stroke: var(--turn, #c1a703); stroke-width: 4; stroke-linecap: round }
 .turn label { position: absolute; left: 14px; right: 14px; bottom: 8px; display: flex; gap: 10px; align-items: center }
 .turn label span { position: static }
 .turn input { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 28px; margin: 0; background: linear-gradient(var(--ink), var(--ink)) center / 100% 1.3px no-repeat; cursor: ew-resize }
-.turn input::-webkit-slider-thumb { -webkit-appearance: none; width: 17px; height: 17px; border: 2.4px solid var(--red); border-radius: 50%; background: var(--paper) }
-.turn input::-moz-range-thumb { box-sizing: border-box; width: 17px; height: 17px; border: 2.4px solid var(--red); border-radius: 50%; background: var(--paper) }
+.turn input::-webkit-slider-thumb { -webkit-appearance: none; width: 19px; height: 19px; border: 0; border-radius: 50%; background: var(--turn, #c1a703) }
+.turn input::-moz-range-thumb { width: 19px; height: 19px; border: 0; border-radius: 50%; background: var(--turn, #c1a703) }
 
 /* The sheet of disks. Every disk carries its place on a wide (a), a middling (b) and a narrow (c) sheet */
 .specimens { container-type: inline-size; background: var(--paper); overflow: clip }
 .sheet { position: relative; aspect-ratio: 1296 / 724 }
 .disk { position: absolute; left: var(--ax); top: var(--ay); width: var(--aw); aspect-ratio: 1; border-radius: 50% }
-.disk img { width: 100%; height: 100%; mix-blend-mode: multiply; pointer-events: none }
-.inverted .disk img { filter: invert(1); mix-blend-mode: screen }
+.disk img { width: 100%; height: 100%; mix-blend-mode: screen; pointer-events: none }
 .disk svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--ink); stroke-width: 1.2; pointer-events: none }
 .disk circle { vector-effect: non-scaling-stroke }
 .disk .dot { fill: var(--ink); stroke: none }
-.disk .belt, .disk .planet { stroke: var(--red); stroke-width: 1.8 }
+.disk .belt { stroke: #7fb4ff; stroke-width: 1.8; stroke-dasharray: 5 4 }
+.disk .planet { stroke: #fff; stroke-width: 1.5 }
 .disk > span { position: absolute; left: var(--l); top: var(--t); transform: translateX(-50%); margin-top: 3px; font: 15px/19px var(--plot); text-align: center; white-space: nowrap; pointer-events: none }
 .disk i { display: none; font-style: normal }
-.disk:hover > span { z-index: 2; color: var(--red); background: var(--paper); padding: 0 5px }
+.disk:hover > span { z-index: 2; color: #ffc46b; background: var(--paper); padding: 0 5px }
 .disk:hover i { display: block }
 .redt { color: var(--red) }
-.flipped, .inverted .plain { display: none }
-.inverted .flipped { display: inline }
+
 @container (max-width: 1080px) {
   .sheet { aspect-ratio: 740 / 794 }
   .disk { left: var(--bx); top: var(--by); width: var(--bw) }
@@ -183,7 +198,7 @@ figcaption a { color: inherit }
 /* Charts */
 .plot { position: relative }
 .plot svg { width: 100%; height: auto; overflow: visible; font: 15px var(--plot); fill: var(--ink) }
-.plot path, .plot circle { stroke: var(--ink); fill: none; stroke-linejoin: round; stroke-linecap: round }
+.plot :where(path:not(.fill), circle) { stroke: var(--ink); fill: none; stroke-linejoin: round; stroke-linecap: round }
 .plot .ax { stroke-width: 1.1; stroke-linecap: butt }
 .plot .ln { stroke-width: 1.6 }
 .plot .thin { stroke-width: 1.1 }
@@ -193,9 +208,15 @@ figcaption a { color: inherit }
 .plot .planet { stroke-width: 7; stroke-linecap: butt }
 .plot .dots { stroke-width: 1.3; stroke-dasharray: 0 5 }
 .plot .hide { fill: var(--paper); stroke: none }
-.plot .hide-line { stroke: var(--paper); stroke-width: 3 }
+.plot .fill { stroke: none }
+.plot path.giant { stroke: var(--giant) }
+.plot path.dwarf { stroke: var(--dwarf) }
+.plot .dot.giant { fill: var(--giant) }
+.plot text.giant { fill: var(--giant-ink) }
+.plot .dot.small, .plot text.small { fill: var(--small) }
+.plot text.dwarf { fill: var(--dwarf) }
 .plot .dot { fill: var(--ink); stroke: var(--paper); stroke-width: 1.4 }
-.plot .ring { fill: var(--paper); stroke-width: 1.4 }
+.plot .ring { fill: var(--paper); stroke-width: 2.2 }
 .plot path.red { stroke: var(--red) }
 .plot circle.red { fill: var(--red) }
 .plot text.redt { fill: var(--red) }
@@ -218,17 +239,22 @@ figcaption a { color: inherit }
 .now button:focus-visible, .bib:focus-visible { outline: 2px solid var(--red); outline-offset: 3px }
 .refs pre { margin: .6rem 0 0; padding: .7rem 0 .7rem 1rem; border-left: 2px solid var(--red); font: 13.5px/1.5 ui-monospace, Menlo, Consolas, monospace; text-indent: 0; white-space: pre-wrap; overflow-wrap: anywhere }
 .chart { position: relative; margin: 0 calc(var(--side) * -.55) 2.4rem }
-.chart img { width: 100%; height: auto }
+.chart { --sky: #0b1033; --paper: var(--sky); --ink: #f3f2ee; --red: #ffb23e; color: var(--ink) }
+.chart::before { content: ""; position: absolute; inset: .55% .27%; border-radius: 50%; background: var(--sky) }
+.chart img { position: relative; width: 100%; height: auto }
 .chart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; font: 15px var(--plot); fill: var(--ink) }
 .chart circle { fill: none; stroke: var(--red); stroke-width: 1.8 }
 .chart .area { stroke-dasharray: 5 4 }
 .chart .lit { fill: var(--red); stroke: none }
-.chart .below { fill: none; stroke: var(--ink); stroke-width: .8; opacity: .3 }
+.chart .ground { fill: none; stroke: #04060f; stroke-linecap: butt; opacity: .5 }
+.chart .below { fill: none; stroke: var(--ink); stroke-width: .7; opacity: .22 }
 .chart .horizon { fill: none; stroke: var(--ink); stroke-width: 1.8 }
 .chart .body { cursor: default }
-.chart .body circle { fill: var(--paper); stroke: var(--ink); stroke-width: 1.8 }
+.chart .body circle { fill: #ffd34d; stroke: none }
+.chart .moon circle { fill: #f4ecd6 }
+.chart .moon .lit { fill: #0a0e22; opacity: .8 }
 .chart .body:hover text { fill: var(--ink) }
-.chart .body .lit { fill: var(--ink); stroke: none }
+
 .chart text { paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round }
 .chart g { cursor: pointer }
 .chart .on circle { fill: var(--red); fill-opacity: .25; stroke-width: 3 }
@@ -252,6 +278,17 @@ figcaption a { color: inherit }
 .papers h3, .talks h3, .about h3 { margin: 2.3rem 0 .7rem }
 .refs { max-width: 62rem }
 .refs li { padding-left: 1.7rem; text-indent: -1.7rem; margin-top: .85rem; scroll-margin-top: 6rem }
+.topics { display: flex; flex-wrap: wrap; gap: .2rem 1.8rem; margin: -1.1rem 0 0 }
+[data-topic=disks] { --topic: #0a9a8c }
+[data-topic=hosts] { --topic: #e08a00 }
+[data-topic=other] { --topic: #7a55d8 }
+.topics button { all: unset; cursor: pointer }
+.topics button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px }
+.topics span::before, .topics button::before { content: ""; display: inline-block; width: 1.15rem; height: 5px; border-radius: 3px; margin-right: .35rem; vertical-align: .22em; background: var(--topic); transform: rotate(-62deg) }
+.topics button:hover, .topics button[aria-pressed=true] { text-decoration: underline; text-decoration-color: var(--topic); text-decoration-thickness: 2px; text-underline-offset: .28em }
+.refs li { position: relative }
+.refs li::before { content: ""; position: absolute; left: 0; top: 2.05em; width: 1.15rem; height: 5px; border-radius: 3px; background: var(--topic); transform: rotate(-62deg) }
+.papers.disks li:not([data-topic=disks]), .papers.hosts li:not([data-topic=hosts]), .papers.other li:not([data-topic=other]) { opacity: .22 }
 .refs .ti { font-weight: 650 }
 .refs .au { color: var(--dim) }
 .refs .au b { color: var(--ink); font-weight: 400 }
@@ -273,7 +310,7 @@ figcaption a { color: inherit }
 .bio > p { margin-top: 1em }
 .abstract { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); padding: .8rem 0 .9rem }
 .abstract p + p { margin-top: .3em }
-.portrait img { width: 100%; height: auto; filter: grayscale(1) contrast(1.06) }
+.portrait img { width: 100%; height: auto }
 .portrait figcaption { margin-top: .5rem }
 .contact .big { font: 300 clamp(1.5rem, 3.5vw, 3rem)/1.2 var(--pen); margin-bottom: 1.2rem; overflow-wrap: anywhere }
 .contact .big a { text-decoration-thickness: 1.5px }
@@ -317,7 +354,7 @@ figcaption a { color: inherit }
   .talks .cols h3:first-child { margin-top: 0 }
   .portrait { max-width: 260px; margin-top: .6rem }
   .plates { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-  .plate.turn { order: -1; grid-column: 1 / -1; border-left: 0; border-bottom: 1px solid var(--ink) }
+  .plate.turn { order: -1; grid-column: 1 / -1; border-left: 0; border-bottom: 1px solid var(--hair) }
   .rule { height: 64px }
   h2, .contact .big { font-weight: 400 }
   .chart { margin: 0 calc(var(--side) * -.8) 1.6rem }
@@ -361,6 +398,9 @@ figcaption a { color: inherit }
   .plates { grid-template-columns: repeat(3, minmax(0, 1fr)) }
   .plate.turn { order: 0; grid-column: auto; border-bottom: 0; border-left: 1px solid var(--ink) }
   .wide .half { margin: 0 }
+  .night { --paper: #fff; --ink: #0d0e10; --dim: #5a5e66; margin: 0; padding: 0; background: none }
+  .sheet, .plates { background: #07090f; color: #f3f2ee; --ink: #f3f2ee; --paper: #07090f }
+  .sheet, .plates, .refs li::before, .topics ::before { print-color-adjust: exact; -webkit-print-color-adjust: exact }
   .people, .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10pt 22pt }
   .colophon { margin-top: 24pt; padding: 8pt 0 0 }
 }

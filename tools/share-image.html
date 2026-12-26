@@ -13,14 +13,18 @@
     .name svg { width: 418px; stroke-width: .62 }
     .name path { stroke-dashoffset: 0 }
     p { position: absolute; left: 60px; top: 312px; font-size: 27px; line-height: 1.35; width: 420px }
-    .disk { position: absolute; left: 498px; top: 22px; width: 680px; max-width: none }
+    .drawing img, .drawing svg { position: absolute; left: 0; top: 0; width: 100%; height: auto; max-width: none; fill: none }
+    .drawing circle { stroke: #0d0e10; stroke-width: .9; opacity: .6; vector-effect: non-scaling-stroke }
+    .drawing .dot { fill: #0d0e10; stroke: none; opacity: 1 }
+    .drawing .ring { display: none }
+    .drawing { position: absolute; left: 498px; top: 22px; width: 680px; max-width: none }
     .spectrum { bottom: 20px; height: 118px; display: block !important }
   </style>
 </head>
 <body>
   <div class="name" id="name"></div>
   <p>How do giant planets and brown dwarfs form? University of Milan.</p>
-  <img class="disk" src="../images/lkca15-strokes.svg#still" alt="">
+  <div class="drawing"><img src="../images/lkca15-strokes.svg#still" alt=""></div>
   <div id="line"></div>
   <script>
     // the name and the spectrum are taken from the page itself
@@ -28,6 +32,7 @@
       const d = new DOMParser().parseFromString(t, 'text/html');
       document.getElementById('name').append(d.querySelector('.name svg'));
       document.getElementById('line').append(d.querySelector('.spectrum.broad'));
+      const read = d.querySelector('.star .read'); read.removeAttribute('class'); document.querySelector(".drawing").append(read);
     });
   </script>
 </body>

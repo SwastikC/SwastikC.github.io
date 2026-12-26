@@ -4,6 +4,11 @@ const sites = {
   Paranal: { lat: -24.6275, lon: -70.4044, zone: 'America/Santiago', what: 'home of the VLT' },
   Hanle: { lat: 32.7794, lon: 78.9642, zone: 'Asia/Kolkata', what: 'home of the Himalayan Chandra Telescope' },
 };
+// The colour of the sky for each height of the Sun, in degrees: night, twilight, day
+const dusk = [[-18, '#0b1033'], [-12, '#171a52'], [-7, '#3b2a78'], [-3, '#7b3f86'], [0, '#b0567a'], [4, '#8a6fae'], [10, '#3f7fc4'], [25, '#2b77c2']];
+const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+export const skyColour = sun => { let i = 0; while (i < dusk.length - 2 && sun > dusk[i + 1][0]) i++; const [[a, p], [b, q]] = [dusk[i], dusk[i + 1]]; return mix(p, q, Math.max(0, Math.min(1, (sun - a) / (b - a)))); };
+
 const el = (n, a = {}, ...kids) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); e.append(...kids); return e; };
 
 // Hammer projection with RA 12h in the middle and east to the left. Coordinates run from 0 to 1.
@@ -39,12 +44,13 @@ export default function sky(chart, line, cells) {
     const now = heavens(Date.now()), lst = now.gmst + here.lon, up = (ra, dec) => altitude(ra, dec, lst, here.lat);
     const s = el('svg', { viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' }); chart.querySelector('svg')?.remove(); chart.append(s);
 
-    // hatch what is below the horizon, then draw the horizon itself
+    chart.style.setProperty('--sky', skyColour(up(...now.sun)));
+    // darken and hatch what is below the horizon, then draw the horizon itself
     let hatch = '';
     for (let c = -H; c < W; c += W < 700 ? 6 : 9) { let from = null; for (let t = 0; t <= H; t += 4) { const p = unplace(((c + t) / k - 6) / 2000, (t / k - 6) / 1000), low = p && up(p[0], p[1]) < 0; if (low && from === null) from = t; if (from !== null && (!low || t + 4 > H)) { if (t - from > 4) hatch += `M${(c + from).toFixed(1)} ${from}L${(c + t - 4).toFixed(1)} ${t - 4}`; from = null; } } }
     let edge = '', last = null;
     for (let az = 0; az <= 360; az += 2) { const dec = Math.asin(cos(here.lat) * cos(az)) / RAD, ha = Math.atan2(-sin(az), -sin(here.lat) * cos(az)) / RAD, [x, y] = at(place(lst - ha + 720, dec)); edge += `${!last || Math.hypot(x - last[0], y - last[1]) > W / 8 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`; last = [x, y]; }
-    s.append(el('path', { class: 'below', d: hatch }), el('path', { class: 'horizon', d: edge }));
+    s.append(el('clipPath', { id: 'sky-edge' }, el('ellipse', { cx: W / 2, cy: H / 2, rx: 1000 * k, ry: 500 * k })), el('path', { class: 'ground', d: hatch, 'clip-path': 'url(#sky-edge)', 'stroke-width': W < 700 ? 4.7 : 6.9 }), el('path', { class: 'below', d: hatch }), el('path', { class: 'horizon', d: edge }));
 
     const boxes = [], r = W < 700 ? 5 : 7, clash = (b, i) => boxes.some((o, j) => j !== i && b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]) || b[0] < 0 || b[2] > W;
     targets.forEach(t => { const [x, y] = at(t.xy); boxes.push([x - r, y - r, x + r, y + r]); });
@@ -55,7 +61,8 @@ export default function sky(chart, line, cells) {
       if (spot) { q.setAttribute('x', spot[0]); q.setAttribute('y', y + 5 + spot[1]); boxes.push([spot[0], y - 9 + spot[1], spot[0] + w, y + 9 + spot[1]]); }
       else { q.setAttribute('x', Math.min(Math.max(0, x - w / 2), W - w)); q.setAttribute('y', y - R - 8); q.classList.add('later'); }
     };
-    targets.forEach((t, i) => {
+    [...targets.keys()].sort((i, j) => !!targets[j].c.dataset.area - !!targets[i].c.dataset.area).forEach(i => {
+      const t = targets[i];
       const [x, y] = at(t.xy), area = t.c.dataset.area, R = area ? area * 5.5 * k : r, g = el('g', {}, el('circle', { cx: x, cy: y, r: R, class: area ? 'area' : '' })); t.up = up(t.ra, t.dec);
       if (t.up > 0 && !area) g.append(el('circle', { cx: x, cy: y, r: 1.6, class: 'lit' }));
       if (t.label) write(g, x, y, R, t.label, t.c.dataset.side || 'r', i); s.append(g);
@@ -64,14 +71,15 @@ export default function sky(chart, line, cells) {
       g.onclick = () => { t.c.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' }); t.c.classList.add('found'); setTimeout(() => t.c.classList.remove('found'), 4000); };
     });
     for (const { name, x, y, R, i } of bodies) {
-      const g = el('g', { class: 'body' }, el('circle', { cx: x, cy: y, r: R }));
-      g.append(name === 'Sun' ? el('circle', { cx: x, cy: y, r: 1.6, class: 'lit' }) : el('path', { class: 'lit', transform: `translate(${x} ${y})`, d: moonShadow(now.sun, now.moon, R) })); write(g, x, y, R, name, 'r', i);
+      const g = el('g', { class: name === 'Moon' ? 'body moon' : 'body' }, el('circle', { cx: x, cy: y, r: R }));
+      if (name === 'Moon') g.append(el('path', { class: 'lit', transform: `translate(${x} ${y})`, d: moonShadow(now.sun, now.moon, R) }));
+      write(g, x, y, R, name, 'r', i);
     }
 
     const time = new Intl.DateTimeFormat('en-GB', { timeZone: here.zone, hour: '2-digit', minute: '2-digit' }).format(Date.now()), sun = up(...now.sun), light = sun > -.8 ? 'and the Sun is up' : sun > -18 ? 'in twilight' : 'and dark';
     const high = targets.filter(t => t.label && !t.c.dataset.area && t.up > 20).sort((a, b) => b.up - a.up).slice(0, 4).map(t => t.label.replace(/ /g, '\u00a0')), list = high.length > 1 ? high.slice(0, -1).join(', ') + ' and ' + high.at(-1) : high[0];
     const other = Object.keys(sites).find(n => n !== site), button = Object.assign(document.createElement('button'), { type: 'button', textContent: `Show ${other}` }); button.onclick = () => { site = other; draw(); line.querySelector('button').focus({ preventScroll: true }); };
-    line.replaceChildren(`It’s ${time} at ${site}, ${here.what}, ${light}. ${list ? `High in the sky right now: ${list}.` : 'None of these is high in the sky right now.'} The hatched part is below the horizon. `, button);
+    line.replaceChildren(`It’s ${time} at ${site}, ${here.what}, ${light}. ${list ? `High in the sky right now: ${list}.` : 'None of these is high in the sky right now.'} The dark part is below the horizon. `, button);
   }
   // nothing is worked out until the chart is about to be seen; after that it keeps time with the sky
   new IntersectionObserver((es, o) => {

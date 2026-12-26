@@ -1,6 +1,7 @@
 // swastikc.github.io. The page reads fine without this file; it adds the sky chart, read-outs and the Invert button.
 import figures from './figures.js';
 import sky from './sky.js';
+import { angle } from './colour.js';
 
 const root = document.documentElement;
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -20,7 +21,7 @@ $$('main > section').forEach(s => spy.observe(s));
 /* How far from the star is the pointer, and how long does light take to get there? */
 const star = $('.star');
 if (star) {
-  const ring = $('.read circle', star), out = $('output', star), AU = 1.923; // au per detector pixel at 157 pc
+  const ring = $('.read .ring', star), out = $('output', star), AU = 1.923; // au per detector pixel at 157 pc
   const move = e => {
     const b = star.getBoundingClientRect(), k = b.width / 141, x = (e.clientX - b.left) / k - 71, y = (e.clientY - b.top) / k - 47, r = Math.hypot(x, y);
     if (r > 74) return leave();
@@ -33,13 +34,15 @@ if (star) {
   star.addEventListener('pointermove', move); star.addEventListener('pointerdown', move); star.addEventListener('pointerleave', leave);
 }
 
-/* The polariser: the lobes are the measured Q and U of LkCa 15, combined for the angle you choose */
+/* The polariser: the lobes are the measured Q and U of LkCa 15, combined for the angle you choose. Their colours are the two directions being compared */
 const turn = $('.turn');
 if (turn) {
   const slider = $('input', turn), needle = $('.needle', turn), N = 218, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let q, u, ctx, picture, colours, timer;
+  const strength = Float32Array.from({ length: 1024 }, (_, i) => Math.min(1, Math.max(0, (Math.abs((i - 512) / 512) ** .5 - .13) / .87))), colours = new Uint32Array(1024), rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  let q, u, ctx, picture, timer;
   const show = deg => {
-    slider.value = deg; needle.setAttribute('transform', `rotate(${-deg} 54.5 54.5)`); if (!ctx) return;
+    slider.value = deg; needle.setAttribute('transform', `rotate(${-deg} 54.5 54.5)`); turn.style.setProperty('--turn', angle(deg)); if (!ctx) return;
+    const along = rgb(angle(deg)), across = rgb(angle(deg + 90)); for (let i = 0; i < 1024; i++) { const [r, g, b] = i > 512 ? along : across, k = strength[i], on = (v, dark) => Math.round(255 - (255 - v * k) * (1 - dark / 255)); colours[i] = 255 << 24 | on(b, 15) << 16 | on(g, 9) << 8 | on(r, 7); }
     const c = Math.cos(deg * Math.PI / 90), s = Math.sin(deg * Math.PI / 90), out = new Uint32Array(picture.data.buffer);
     for (let i = 0; i < out.length; i++) out[i] = colours[Math.max(0, Math.min(1023, 512 + (q[i] * c + u[i] * s) * 170 | 0))];
     ctx.putImageData(picture, 0, 0);
@@ -49,7 +52,6 @@ if (turn) {
     const cv = document.createElement('canvas'); cv.width = cv.height = N; cv.setAttribute('aria-hidden', 'true'); ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0);
     const d = ctx.getImageData(0, 0, N, N).data, value = b => { const v = (b - 128) / 127; return Math.sign(v) * v * v * 3.4; }; // stored on a square-root scale
     q = new Float32Array(N * N); u = new Float32Array(N * N); for (let i = 0; i < q.length; i++) { q[i] = value(d[4 * i]); u[i] = value(d[4 * i + 1]); }
-    colours = Uint32Array.from({ length: 1024 }, (_, i) => { const t = (i - 512) / 512, k = Math.min(1, Math.max(0, (Math.abs(t) ** .66 - .085) / .915)), [r, g, b] = t > 0 ? [212, 0, 26] : [13, 14, 16], mix = v => Math.round(255 + (v - 255) * k); return 255 << 24 | mix(b) << 16 | mix(g) << 8 | mix(r); });
     picture = ctx.createImageData(N, N); $('img', turn).after(cv); turn.classList.add('on'); show(0);
     if (!calm) { let deg = 0; timer = setInterval(() => { deg += 1.5; show(deg % 180); if (deg >= 180) clearInterval(timer); }, 33); } // one slow turn, to show that it turns
   };
@@ -103,6 +105,13 @@ for (const p of plots.filter(p => p.dataset.plot === 'hosts')) {
 /* The star chart. Every star in the observing table that carries data-ra and data-dec (degrees) is on it */
 const chart = $('.chart');
 if (chart) sky(chart, $('.now'), $$('.log [data-ra]'));
+
+/* Pick a topic and the other papers step back */
+const papers = $('.papers');
+$$('.topics span').forEach(t => {
+  const b = Object.assign(document.createElement('button'), { type: 'button', textContent: t.textContent }); b.dataset.topic = t.dataset.topic; b.setAttribute('aria-pressed', false); t.replaceWith(b);
+  b.addEventListener('click', () => { const on = !papers.classList.contains(b.dataset.topic); $$('.topics button').forEach(o => { papers.classList.toggle(o.dataset.topic, on && o === b); o.setAttribute('aria-pressed', on && o === b); }); });
+});
 
 /* BibTeX for the published papers, made from what the page says about them */
 const journals = { 'A&A': '\\aap', AJ: '\\aj', ApJ: '\\apj', 'Rep. Adv. Phys. Sci.': 'Reports in Advances of Physical Sciences' };
