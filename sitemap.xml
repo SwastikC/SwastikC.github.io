@@ -3,11 +3,17 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://swastikc.github.io/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
     <image:image><image:loc>https://swastikc.github.io/images/swastik.jpg</image:loc></image:image>
     <image:image><image:loc>https://swastikc.github.io/images/research/lkca15-intensity.webp</image:loc></image:image>
     <image:image><image:loc>https://swastikc.github.io/images/research/lkca15-stokes-q.webp</image:loc></image:image>
-    <image:image><image:loc>https://swastikc.github.io/images/research/lkca15-stokes-u.webp</image:loc></image:image>
+    <image:image><image:loc>https://swastikc.github.io/images/research/lkca15-polarised.webp</image:loc></image:image>
+    <image:image><image:loc>https://swastikc.github.io/images/disks/mwc-758.webp</image:loc></image:image>
+    <image:image><image:loc>https://swastikc.github.io/images/disks/sao-206462.webp</image:loc></image:image>
+    <image:image><image:loc>https://swastikc.github.io/images/disks/pds-70.webp</image:loc></image:image>
+    <image:image><image:loc>https://swastikc.github.io/images/disks/hd-97048.webp</image:loc></image:image>
+    <image:image><image:loc>https://swastikc.github.io/images/disks/hd-34282.webp</image:loc></image:image>
+    <image:image><image:loc>https://swastikc.github.io/images/disks/lkha-330.webp</image:loc></image:image>
     <image:image><image:loc>https://swastikc.github.io/images/og-image.png</image:loc></image:image>
   </url>
   <url>
