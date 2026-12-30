@@ -116,13 +116,15 @@ $$('.topics span').forEach(t => {
 /* BibTeX for the published papers, made from what the page says about them */
 const journals = { 'A&A': '\\aap', AJ: '\\aj', ApJ: '\\apj', 'Rep. Adv. Phys. Sci.': 'Reports in Advances of Physical Sciences' };
 for (const li of $$('.refs li')) {
-  const ref = $('.jr a[href*="doi.org"]', li), m = ref?.textContent.replace(/\u00a0/g, ' ').match(/^(.+?) (\d+), (\w+) \((\d{4})\)$/); if (!m) continue;
+  const jr = $('.jr', li), words = jr?.textContent.replace(/\u00a0/g, ' ') ?? '', arxiv = jr && $('a[href*="arxiv.org"]', jr)?.href.split('/').pop(), doi = jr && $('a[href*="doi.org"]', jr)?.href.split('doi.org/')[1];
+  const out = doi && words.match(/^(.+?) (\d+), (\w+) \((\d{4})\)/), early = !out && arxiv && words.match(/^(.+?)(, accepted)? \((\d{4})\)/); if (!out && !early) continue; // early: accepted or in proceedings, no page numbers yet
   const names = $('.au', li).cloneNode(true); $$('i', names).forEach(i => i.remove());
   const authors = names.textContent.replace(/\u00a0/g, ' ').trim().replace(/\.$/, '').split(/,\s+/).map(n => { const q = n.match(/^((?:[A-Z]\.\s?)+)(.+)$/); return q ? `{${q[2]}}, ${q[1].trim()}` : `{${n.replace(/ K$/, ' K.')}}`; });
-  const arxiv = $('.jr a[href*="arxiv.org"]', li)?.href.split('/').pop(), key = authors[0].match(/{(.+?)}/)[1].normalize('NFD').replace(/[^A-Za-z]/g, '') + m[4] + m[3];
-  const lines = [['author', `{${authors.join(' and ')}}`], ['title', `"{${$('.ti', li).textContent.replace(/\u00a0/g, ' ').replace(/\.$/, '')}}"`], ['journal', `{${journals[m[1]] ?? m[1]}}`], ['year', m[4]], ['volume', `{${m[2]}}`], ['eid', `{${m[3]}}`], ['doi', `{${ref.href.split('doi.org/')[1]}}`]];
+  const where = (out || early)[1], year = out ? out[4] : early[3], meeting = /proceedings/i.test(where), key = authors[0].match(/{(.+?)}/)[1].normalize('NFD').replace(/[^A-Za-z]/g, '') + year + (out ? out[3] : 'arXiv' + arxiv.replace('.', ''));
+  const lines = [['author', `{${authors.join(' and ')}}`], ['title', `"{${$('.ti', li).textContent.replace(/\u00a0/g, ' ').replace(/\.$/, '')}}"`], [meeting ? 'booktitle' : 'journal', `{${journals[where] ?? where}}`], ['year', year]];
+  if (out) lines.push(['volume', `{${out[2]}}`], ['eid', `{${out[3]}}`], ['doi', `{${doi}}`]); else { if (early[2]) lines.push(['note', '{accepted}']); lines.push(['doi', `{10.48550/arXiv.${arxiv}}`]); }
   if (arxiv) lines.push(['archivePrefix', '{arXiv}'], ['eprint', `{${arxiv}}`]);
-  const bib = `@ARTICLE{${key},\n${lines.map(([k, v]) => `${k.padStart(14)} = ${v}`).join(',\n')}\n}`, b = Object.assign(document.createElement('button'), { type: 'button', className: 'bib', textContent: 'BibTeX' });
+  const bib = `@${meeting ? 'INPROCEEDINGS' : 'ARTICLE'}{${key},\n${lines.map(([k, v]) => `${k.padStart(14)} = ${v}`).join(',\n')}\n}`, b = Object.assign(document.createElement('button'), { type: 'button', className: 'bib', textContent: 'BibTeX' });
   b.addEventListener('click', async () => {
     const open = $('pre', li); if (open) return open.remove();
     const pre = Object.assign(document.createElement('pre'), { textContent: bib }); li.append(pre);
