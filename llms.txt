@@ -24,6 +24,11 @@
 - Galactic chemical evolution of exoplanet hosting stars: are high-mass planetary systems young?, AJ 164, 60 (2022)
 - Host-star metallicity of directly imaged wide-orbit planets: implications for planet formation, AJ 161, 114 (2021)
 
+## Recent papers with others
+- Thorium abundances in FGK planet-host stars: Galactic chemical evolution and constraints on a planet-host signature, ApJ, accepted (2026), [arXiv:2612.42602](https://arxiv.org/abs/2612.42602)
+- Thorium abundances in planet-hosting stars, BINA conference proceedings (2026), [arXiv:2612.46467](https://arxiv.org/abs/2612.46467)
+- EK Cha b: multi-tracer detection of a protoplanet candidate in a gas-rich environment, A&A 715, L10 (2026), [arXiv:2610.10701](https://arxiv.org/abs/2610.10701)
+
 ## Positions and education
 - Postdoctoral Fellow, Università degli Studi di Milano, with Prof. Stefano Facchini (2024–present)
 - Postdoctoral Researcher, Indian Institute of Astrophysics, Bengaluru (2024)

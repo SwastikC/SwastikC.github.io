@@ -31,7 +31,7 @@ Colour is only used where it stands for something: the direction of polarised li
 
 **News.** Copy a line in the list under "Lately" in `index.html`.
 
-**A paper.** Copy an entry in the `refs` list. Set `data-topic` to `disks`, `hosts` or `other`; it sets the colour of the stroke and the filter. Give the entry an `id` if something else on the page links to it. Update the count at the top of the section. The BibTeX button is made from the entry itself, so keep the form "Journal volume, page (year)" and the DOI link.
+**A paper.** Copy an entry in the `refs` list. Set `data-topic` to `disks`, `hosts` or `other`; it sets the colour of the stroke and the filter. Give the entry an `id` if something else on the page links to it. Update the count at the top of the section. The BibTeX button is made from the entry itself, so keep the form "Journal volume, page (year)" and the DOI link. Before a paper has page numbers, write "Journal, accepted (year)" and give the arXiv link.
 
 **A talk.** Copy a line in one of the two lists under "Talks".
 
